@@ -36,7 +36,13 @@ internal class PlayerController {
 
     fun restore(newX: Float, newZ: Float, yaw: Float) { x = newX; z = newZ; facingYawDegrees = yaw; isMoving = false; isBoosting = false; gaitPhase = 0f }
 
-    fun update(horizontal: Float, vertical: Float, deltaSeconds: Float, boosted: Boolean) {
+    fun update(
+        horizontal: Float,
+        vertical: Float,
+        deltaSeconds: Float,
+        boosted: Boolean,
+        isBlocked: (Float, Float) -> Boolean = { _, _ -> false }
+    ) {
         val dt = deltaSeconds.coerceIn(0f, GameConfig.MAX_FRAME_DELTA_SECONDS)
         val inputX = horizontal.coerceIn(-1f, 1f)
         val inputZ = vertical.coerceIn(-1f, 1f)
@@ -51,8 +57,12 @@ internal class PlayerController {
             val speed = if (isBoosting) GameConfig.BOOST_SPEED else GameConfig.WALK_SPEED
             // The streamed city has no outer wall: coordinates remain continuous
             // while the renderer swaps nearby procedural blocks around the player.
-            x += normalizedX * speed * dt
-            z += normalizedZ * speed * dt
+            val nextX = x + normalizedX * speed * dt
+            val nextZ = z + normalizedZ * speed * dt
+            // Resolve each axis independently so the player can slide along walls
+            // instead of becoming stuck when approaching a building corner.
+            if (!isBlocked(nextX, z)) x = nextX
+            if (!isBlocked(x, nextZ)) z = nextZ
 
             facingYawDegrees = Math.toDegrees(
                 atan2(normalizedX.toDouble(), normalizedZ.toDouble())
