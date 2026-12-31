@@ -132,6 +132,7 @@ private class CityRenderer : GLSurfaceView.Renderer {
     private val vehicle = VehicleController()
     private val weapon = WeaponController()
     private val combat = CombatController()
+    private val enemies = EnemyController()
     private var program = 0
     private var mvpHandle = 0
     private var positionHandle = 0
@@ -266,10 +267,12 @@ private class CityRenderer : GLSurfaceView.Renderer {
             player.update(moveX, moveZ, deltaSeconds, boost)
             if (firing && weapon.tryFire(deltaSeconds)) {
                 combat.fire(player.x, player.z, player.facingYawDegrees, weapon.range)
+                enemies.hitFrom(player.x, player.z, player.facingYawDegrees, weapon.range)
             } else {
                 weapon.update(deltaSeconds)
             }
         }
+        if (!vehicle.isOccupied) enemies.update(player.x, player.z, deltaSeconds)
         val focusX = if (vehicle.isOccupied) vehicle.x else player.x
         val focusZ = if (vehicle.isOccupied) vehicle.z else player.z
         val yaw = if (vehicle.isOccupied) Math.toRadians(vehicle.yawDegrees.toDouble()) else 0.0
@@ -292,6 +295,7 @@ private class CityRenderer : GLSurfaceView.Renderer {
 
         // Keep the pedestrian visible on foot; render the drivable vehicle when occupied.
         drawCombatTargets()
+        drawEnemies()
         if (vehicle.isOccupied) {
             drawVehicle()
         } else {
@@ -301,6 +305,44 @@ private class CityRenderer : GLSurfaceView.Renderer {
         }
 
         GLES20.glDisableVertexAttribArray(positionHandle)
+    }
+
+    private fun drawEnemies() {
+        for (enemy in enemies.enemies) {
+            if (enemy.isDefeated) continue
+            val yaw = enemy.yawDegrees
+            val pulse = if (enemy.state == EnemyState.ATTACK) 0.12f else 0f
+            drawEnemyPart(enemy.x, enemy.z, 0f, 1.05f, 0f, 0.62f, 0.82f, 0.34f,
+                yaw, 0.58f + pulse, 0.12f, 0.10f)
+            drawEnemyPart(enemy.x, enemy.z, 0f, 1.70f, 0f, 0.42f, 0.42f, 0.42f,
+                yaw, 0.82f, 0.55f, 0.38f)
+            drawEnemyPart(enemy.x, enemy.z, -0.42f, 1.28f, 0f, 0.22f, 0.60f, 0.24f,
+                yaw, 0.45f, 0.08f, 0.07f)
+            drawEnemyPart(enemy.x, enemy.z, 0.42f, 1.28f, 0f, 0.22f, 0.60f, 0.24f,
+                yaw, 0.45f, 0.08f, 0.07f)
+            drawEnemyPart(enemy.x, enemy.z, -0.17f, 0.52f, 0f, 0.25f, 0.72f, 0.28f,
+                yaw, 0.12f, 0.12f, 0.14f)
+            drawEnemyPart(enemy.x, enemy.z, 0.17f, 0.52f, 0f, 0.25f, 0.72f, 0.28f,
+                yaw, 0.12f, 0.12f, 0.14f)
+        }
+    }
+
+    private fun drawEnemyPart(
+        baseX: Float, baseZ: Float,
+        localX: Float, localY: Float, localZ: Float,
+        sx: Float, sy: Float, sz: Float, yaw: Float,
+        red: Float, green: Float, blue: Float
+    ) {
+        Matrix.setIdentityM(model, 0)
+        Matrix.translateM(model, 0, baseX, 0f, baseZ)
+        Matrix.rotateM(model, 0, yaw, 0f, 1f, 0f)
+        Matrix.translateM(model, 0, localX, localY, localZ)
+        Matrix.scaleM(model, 0, sx, sy, sz)
+        Matrix.multiplyMM(mvp, 0, view, 0, model, 0)
+        Matrix.multiplyMM(mvp, 0, projection, 0, mvp, 0)
+        GLES20.glUniformMatrix4fv(mvpHandle, 1, false, mvp, 0)
+        GLES20.glUniform4f(colorHandle, red, green, blue, 1f)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, 36)
     }
 
     private fun drawCombatTargets() {
