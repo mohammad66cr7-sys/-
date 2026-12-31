@@ -275,3 +275,12 @@ This is the foundation prototype, not yet a complete open-world game.
 - Vehicle entry is rejected when the spawn point is obstructed; exiting searches nearby side/rear positions and avoids placing the player inside a building or another agent.
 - These are procedural low-poly improvements. They do not yet provide photorealistic scanned assets, a full skeletal rig, physically based materials, or a hand-authored city. Those require dedicated model/texture assets and a larger rendering upgrade.
 - No APK was built and no tests were run in this intermediate stage, consistent with the project's release-only validation plan.
+
+
+## Stage 32 — rigid vehicle transforms and driving-direction correction
+
+- Rebuilt player-car and ambient-traffic sub-part placement around a shared local-to-world transform, so cabin glass, mirrors, bumpers, wheels, lamps, and trim rotate together with the vehicle instead of drifting around the world axis.
+- Aligned front lighting and front/rear trim with the actual movement direction used by the vehicle and traffic controllers.
+- Kept collision footprint orientation synchronized with vehicle heading.
+- This stage fixes a concrete visual/logic mismatch in which vehicle details could appear detached or the car could travel with its rear facing forward.
+- No APK or intermediate test run was produced. Final validation remains reserved for the final release stage.
