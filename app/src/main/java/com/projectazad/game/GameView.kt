@@ -634,7 +634,9 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
         if (!gamePaused) worldTimeSeconds = (worldTimeSeconds + deltaSeconds) % DAY_CYCLE_SECONDS
 
         audio.updateEngine(!gamePaused && vehicle.isOccupied, if (vehicle.isOccupied) vehicle.speed else 0f)
-        val nightAudioFactor = (1f - daylightForAudio()).coerceIn(0f, 1f)
+        val audioSunAngle = worldTimeSeconds / DAY_CYCLE_SECONDS * (Math.PI.toFloat() * 2f) - Math.PI.toFloat() * 0.5f
+        val audioDaylight = ((kotlin.math.sin(audioSunAngle) + 0.18f) / 0.78f).coerceIn(0f, 1f)
+        val nightAudioFactor = 1f - audioDaylight
         audio.updateCityAmbience(!gamePaused, nightAudioFactor)
         if (!gamePaused && vehicle.isOccupied) {
             val previousX = vehicle.x
