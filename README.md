@@ -46,6 +46,15 @@ An engine-free native Android open-world game project written in Kotlin and rend
 - Preserved the on-foot character movement and animation when outside the vehicle.
 - Added a basic vehicle condition value and repair hook for later damage-system expansion.
 
+## Stage 5 — basic combat prototype
+
+- Added a simple fictional game weapon state with a 12-round magazine, firing cadence, and automatic reload.
+- Added a dedicated combat controller and four stationary practice targets.
+- Added forward-cone hit detection with a maximum game range and target health.
+- Added simple low-poly target models and a small weapon model for the player.
+- Added a hold-to-fire touch region in the upper-right area; the lower-right area remains the vehicle/boost control zone.
+- Combat is available on foot; driving controls and earlier movement, city, character, and vehicle systems remain in place.
+
 ## Development rule
 
 Each stage extends the existing code. Features from earlier stages must remain in place unless a deliberate replacement is needed and documented. Do not build an APK during intermediate stages.
