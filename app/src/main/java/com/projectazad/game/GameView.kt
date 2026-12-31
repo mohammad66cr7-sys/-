@@ -10,6 +10,7 @@ import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
+import kotlin.math.floor
 import kotlin.math.max
 
 /**
@@ -234,24 +235,100 @@ private class CityRenderer : GLSurfaceView.Renderer {
         GLES20.glEnableVertexAttribArray(positionHandle)
         GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 3 * Float.SIZE_BYTES, vertices)
 
-        // Ground and central road.
-        drawCube(0f, -0.58f, 0f, 30f, 0.15f, 30f, 0.20f, 0.24f, 0.25f)
-        drawCube(0f, -0.48f, 0f, 3.5f, 0.08f, 30f, 0.12f, 0.13f, 0.14f)
-
-        // First blockout of the city: buildings on both sides of the road.
-        for (i in -3..3) {
-            if (i == 0) continue
-            drawCube(i * 4.2f, -0.12f, -5f, 2.8f, 0.8f, 2.8f, 0.75f, 0.72f, 0.64f)
-            drawCube(i * 4.2f, 1.35f, -5f, 2.8f, 2.1f, 2.8f, 0.30f + (i + 3) * 0.045f, 0.42f, 0.52f)
-            drawCube(i * 4.2f, -0.12f, 5.5f, 2.8f, 0.8f, 2.8f, 0.68f, 0.63f, 0.54f)
-            drawCube(i * 4.2f, 1.0f, 5.5f, 2.8f, 1.5f, 2.8f, 0.38f, 0.48f, 0.56f)
-        }
+        // Stream a deterministic 5x5 neighborhood around the player.
+        drawCityAroundPlayer()
 
         // Procedurally animated humanoid player and parked vehicle placeholder.
         drawPlayerCharacter()
         drawCube(player.x + 2.1f, -0.12f, player.z - 1.5f, 1.8f, 0.65f, 1.0f, 0.72f, 0.12f, 0.08f)
 
         GLES20.glDisableVertexAttribArray(positionHandle)
+    }
+
+    /**
+     * Procedural city streaming: only nearby blocks are drawn, while their
+     * appearance is derived from integer grid coordinates and stays stable.
+     */
+    private fun drawCityAroundPlayer() {
+        val blockSize = GameConfig.CITY_BLOCK_SIZE
+        val centerX = floor(player.x / blockSize).toInt()
+        val centerZ = floor(player.z / blockSize).toInt()
+
+        for (gridX in centerX - GameConfig.CITY_STREAM_RADIUS..centerX + GameConfig.CITY_STREAM_RADIUS) {
+            for (gridZ in centerZ - GameConfig.CITY_STREAM_RADIUS..centerZ + GameConfig.CITY_STREAM_RADIUS) {
+                val originX = gridX * blockSize
+                val originZ = gridZ * blockSize
+
+                drawCube(originX, -0.62f, originZ, blockSize, 0.16f, blockSize,
+                    0.23f, 0.27f, 0.25f)
+
+                // Intersecting roads and pale sidewalks form a continuous street grid.
+                drawCube(originX, -0.51f, originZ, GameConfig.CITY_ROAD_WIDTH, 0.08f,
+                    blockSize, 0.12f, 0.13f, 0.15f)
+                drawCube(originX, -0.51f, originZ, blockSize, 0.08f,
+                    GameConfig.CITY_ROAD_WIDTH, 0.12f, 0.13f, 0.15f)
+                val sidewalkOffset = GameConfig.CITY_ROAD_WIDTH * 0.5f + 1.0f
+                for (side in floatArrayOf(-1f, 1f)) {
+                    drawCube(originX + side * sidewalkOffset, -0.50f, originZ,
+                        1.25f, 0.07f, blockSize, 0.48f, 0.47f, 0.42f)
+                    drawCube(originX, -0.50f, originZ + side * sidewalkOffset,
+                        blockSize, 0.07f, 1.25f, 0.48f, 0.47f, 0.42f)
+                }
+
+                // Dashed lane markings repeat seamlessly across block boundaries.
+                for (dash in -1..1) {
+                    val offset = dash * 8.5f
+                    drawCube(originX + 0.0f, -0.455f, originZ + offset,
+                        0.13f, 0.025f, 3.0f, 0.82f, 0.78f, 0.58f)
+                    drawCube(originX + offset, -0.455f, originZ,
+                        3.0f, 0.025f, 0.13f, 0.82f, 0.78f, 0.58f)
+                }
+
+                // Four independently varied buildings per city block.
+                drawCityBuilding(originX - 9.2f, originZ - 9.2f, gridX, gridZ, 0)
+                drawCityBuilding(originX + 9.2f, originZ - 9.2f, gridX, gridZ, 1)
+                drawCityBuilding(originX - 9.2f, originZ + 9.2f, gridX, gridZ, 2)
+                drawCityBuilding(originX + 9.2f, originZ + 9.2f, gridX, gridZ, 3)
+            }
+        }
+    }
+
+    private fun drawCityBuilding(x: Float, z: Float, gridX: Int, gridZ: Int, lot: Int) {
+        val seed = (gridX * 73856093) xor (gridZ * 19349663) xor (lot * 83492791)
+        val variant = (kotlin.math.abs(seed % 5))
+        val height = 4.5f + variant * 1.45f
+        val width = 6.8f + (variant % 2) * 0.7f
+        val depth = 6.8f
+        val palette = when (variant) {
+            0 -> floatArrayOf(0.68f, 0.62f, 0.52f)
+            1 -> floatArrayOf(0.39f, 0.51f, 0.58f)
+            2 -> floatArrayOf(0.60f, 0.55f, 0.47f)
+            3 -> floatArrayOf(0.48f, 0.53f, 0.48f)
+            else -> floatArrayOf(0.65f, 0.49f, 0.39f)
+        }
+
+        drawCube(x, -0.10f, z, width + 0.45f, 0.75f, depth + 0.45f,
+            0.39f, 0.38f, 0.34f)
+        drawCube(x, height * 0.5f - 0.15f, z, width, height, depth,
+            palette[0], palette[1], palette[2])
+        drawCube(x, height + 0.02f, z, width + 0.25f, 0.18f, depth + 0.25f,
+            0.28f, 0.30f, 0.31f)
+
+        // Simple repeated windows on the facade facing the nearest cross street.
+        val frontZ = if (z < 0f) z + depth * 0.5f + 0.045f else z - depth * 0.5f - 0.045f
+        val windowColor = if (variant % 2 == 0) {
+            floatArrayOf(0.30f, 0.67f, 0.76f)
+        } else {
+            floatArrayOf(0.78f, 0.72f, 0.52f)
+        }
+        val floors = (height / 2.0f).toInt().coerceAtLeast(2)
+        for (level in 0 until floors) {
+            for (column in -1..1) {
+                drawCube(x + column * 1.75f, 0.75f + level * 1.75f, frontZ,
+                    0.82f, 0.92f, 0.07f,
+                    windowColor[0], windowColor[1], windowColor[2])
+            }
+        }
     }
 
     /**
