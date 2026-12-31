@@ -128,4 +128,9 @@ class MainActivity : Activity() {
         if (::gameView.isInitialized) gameView.onPause()
         super.onPause()
     }
+
+    override fun onDestroy() {
+        if (::gameView.isInitialized) gameView.releaseAudio()
+        super.onDestroy()
+    }
 }
