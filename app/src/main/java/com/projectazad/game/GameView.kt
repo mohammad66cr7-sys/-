@@ -563,7 +563,8 @@ private class CityRenderer : GLSurfaceView.Renderer {
             val previousZ = vehicle.z
             val impactSpeed = vehicle.speed
             vehicle.update(moveX, moveZ, deltaSeconds, boost)
-            if (isVehicleBlocked(vehicle.x, vehicle.z)) {
+            if (isVehicleBlocked(vehicle.x, vehicle.z) &&
+                !isVehicleBlocked(previousX, previousZ)) {
                 vehicle.resolveCollision(previousX, previousZ, impactSpeed)
             }
         } else if (!gamePaused) {
