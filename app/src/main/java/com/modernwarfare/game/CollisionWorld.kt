@@ -121,6 +121,32 @@ internal object CollisionWorld {
         val stepZ = dz / steps
         var px = x.coerceIn(-WORLD_LIMIT + safeRadius, WORLD_LIMIT - safeRadius)
         var pz = z.coerceIn(-WORLD_LIMIT + safeRadius, WORLD_LIMIT - safeRadius)
+        if (!isClear(px, pz, safeRadius)) {
+            var relocated = false
+            for (ring in 1..40) {
+                val offset = ring * 0.25f
+                for (sample in -ring..ring) {
+                    val candidates = arrayOf(
+                        Position2(px + sample * 0.25f, pz - offset),
+                        Position2(px + sample * 0.25f, pz + offset),
+                        Position2(px - offset, pz + sample * 0.25f),
+                        Position2(px + offset, pz + sample * 0.25f)
+                    )
+                    val free = candidates.firstOrNull {
+                        it.x in -WORLD_LIMIT + safeRadius..WORLD_LIMIT - safeRadius &&
+                            it.z in -WORLD_LIMIT + safeRadius..WORLD_LIMIT - safeRadius &&
+                            isClear(it.x, it.z, safeRadius)
+                    }
+                    if (free != null) {
+                        px = free.x
+                        pz = free.z
+                        relocated = true
+                        break
+                    }
+                }
+                if (relocated) break
+            }
+        }
 
         repeat(steps) {
             val candidateX = (px + stepX).coerceIn(-WORLD_LIMIT + safeRadius, WORLD_LIMIT - safeRadius)
