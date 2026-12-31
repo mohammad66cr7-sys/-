@@ -96,6 +96,13 @@ internal class WorldInteractionSystem {
         }
     }
 
+    fun damagePlayer(amount: Int): Int {
+        require(amount >= 0)
+        val applied = minOf(health, amount)
+        health = (health - applied).coerceAtLeast(0)
+        return applied
+    }
+
     fun supplies() = PlayerSupplies(reserveAmmo, health, equipmentCharges)
     fun isInCover() = inCover
     fun snapshot(): List<WorldObject> = objects.toList()
