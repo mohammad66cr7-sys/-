@@ -67,8 +67,18 @@ internal class VehicleController {
         z += cos(yaw).toFloat() * speed * dt
     }
 
+    /** Resolve a solid impact: restore the previous position and absorb speed. */
+    fun resolveCollision(previousX: Float, previousZ: Float, impactSpeed: Float) {
+        x = previousX
+        z = previousZ
+        val impact = abs(impactSpeed)
+        health = (health - (impact * 2.4f + 4f)).coerceAtLeast(0f)
+        speed = -impactSpeed * 0.16f
+    }
+
     fun repair() {
         health = 100f
+        speed = 0f
     }
 
     private fun moveToward(current: Float, target: Float, amount: Float): Float =
