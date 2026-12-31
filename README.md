@@ -1,6 +1,6 @@
 # MODERN WARFARE
 
-A new Android single-player military shooter project. This repository branch is a clean replacement of the previous game's source; the original `main` branch is left untouched.
+A new Android single-player military shooter project. The active `main` and `project-war` branches contain the clean Modern Warfare project.
 
 ## Game vision
 A story-driven, realistic 3D military action shooter for Android, inspired by the pacing and presentation of modern military campaign games. The game is an original project and will use its own story, characters, maps, art, audio, and interface.
@@ -31,22 +31,32 @@ A story-driven, realistic 3D military action shooter for Android, inspired by th
 7. Test on real Android hardware and profile frame time, memory, heat, and battery use.
 
 ## Technical baseline
-This clean starter uses native Android/Kotlin with OpenGL ES 2.0 as a lightweight rendering foundation. It is not a finished 3D game engine and does not yet contain the final character models, city assets, campaign, or combat systems. Those are development milestones, not features claimed as complete.
+The project uses native Android/Kotlin with OpenGL ES 2.0 as a lightweight rendering foundation. It is not a finished commercial-grade engine. The renderer is being developed incrementally and does not yet contain final production character models, authored city assets, a campaign, or complete combat systems.
+
+## Completed milestones
+- [x] Android project foundation and Gradle build workflow
+- [x] OpenGL ES 2.0 rendering pipeline with shader compile/link error checks
+- [x] Perspective 3D camera and reusable cube geometry
+- [x] Depth testing, face culling, directional diffuse lighting, and distance fog
+- [x] Procedural urban street blockout to validate camera, lighting, scale, and depth
+
+The current city is a renderer-validation blockout made from simple geometry. It is not the final realistic city art; detailed modular assets, materials, textures, and character models are later milestones.
 
 ## Build
-GitHub Actions runs Android debug compilation on pushes to this branch and can be started manually. The generated APK is published as a workflow artifact.
+GitHub Actions runs Android debug compilation on pushes to `project-war` and can be started manually. The generated APK is published as a workflow artifact.
 
 ## Development roadmap
-- [ ] Android project foundation and build validation
-- [ ] Rendering architecture, camera modes, and input
+- [x] Android project foundation and build validation
+- [x] Rendering architecture and 3D camera foundation
+- [ ] Camera input and switchable first-/third-person controls
 - [ ] Player controller and character animation
 - [ ] Weapon framework, reload/recoil, and combat feedback
 - [ ] Enemy AI and encounter design
-- [ ] Modular war-damaged city environment
+- [ ] Production modular war-damaged city environment
 - [ ] Selective environment destruction
 - [ ] Campaign missions, dialogue, and Persian localization
 - [ ] Progression, equipment, and save system
 - [ ] Optimization, device testing, and release APK
 
 ## Project identity
-All source and design documents on this branch belong to **Modern Warfare**. The previous PROJECT AZAD game source is not part of this branch's new tree.
+The active source tree is **Modern Warfare**. Historical Git commits may still be visible in repository history, but the active branch files have been replaced by the new project.
