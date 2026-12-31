@@ -40,6 +40,9 @@ The current district is a structural prototype made from simple geometry to esta
 ## Stage 6 status
 The combat layer now consumes a valid weapon shot, resolves the nearest living target using temporary collision spheres, applies armor-adjusted damage, and supports optional ray occluders. This is a deterministic gameplay foundation only: it is not yet wired to touch controls, the camera, rendered projectiles, authored world collision, enemy AI, hit reactions, or sound. Those integrations remain future work.
 
+## Stage 10 status
+A bounded destruction-state system tracks building integrity and individual facade window health, accepts direct damage and radial explosion damage, and emits capped deterministic debris with simple gravity and lifetime updates. The renderer hides destroyed building shells and broken front-facing window panes and draws debris pieces. This is a foundation only: weapon/explosion input does not yet call these hooks, there are no fracture meshes or glass-shard effects, and debris collision, dust, sound, persistence and device performance testing remain outstanding. Building damage removes the full shell only when health reaches zero; partial structural damage is not yet represented visually.
+
 ## Stage 9 status
 The existing humanoid skeleton pose evaluator is now driven by player movement through an animation controller that selects idle, walk, and run states and updates procedural joint pose data. An Android SoundPool sound bank now supports optional authored OGG assets for footsteps, rifle fire, reload and dry-fire cues; missing assets are skipped safely. No character mesh is currently rendered or GPU-skinned, and no audio files have been authored or bundled yet, so this milestone adds animation/audio integration infrastructure rather than visible character animation or audible finished effects. Authored animation clips, GLB skinning, weapon/hand animation, event timing, mix/attenuation and device tuning remain outstanding.
 
@@ -71,7 +74,8 @@ GitHub Actions runs Android debug compilation on pushes to `project-war` and can
 - [x] Optional Android SoundPool audio bank and asset contract for footsteps, firing, reload and dry-fire (sound files not yet bundled)
 - [x] Enemy AI decision foundation: patrol, investigate, engage, seek/use cover, retreat and reload/fire requests
 - [ ] Connect enemy decisions to navmesh movement, player perception, weapon/combat, animation and encounter scripting
-- [ ] Selective environment destruction
+- [x] Initial bounded building/window damage state, radial explosion API and debris rendering foundation (not yet connected to combat input)
+- [ ] Production fracture meshes, glass effects, debris collision, dust/audio and combat integration
 - [ ] Campaign missions, dialogue, and Persian localization
 - [ ] Progression, equipment, and save system
 - [ ] Optimization, device testing, and release APK
