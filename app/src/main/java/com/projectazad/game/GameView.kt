@@ -627,7 +627,7 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
                 audio.playImpact()
             }
         } else if (!gamePaused) {
-            player.update(moveX, moveZ, deltaSeconds, boost)
+            player.update(moveX, moveZ, deltaSeconds, boost, ::isBuildingAt)
             val shotFired = if (firing) {
                 weapon.tryFire(deltaSeconds)
             } else {
@@ -665,11 +665,13 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
         val focusX = if (vehicle.isOccupied) vehicle.x else player.x
         val focusZ = if (vehicle.isOccupied) vehicle.z else player.z
         val yaw = if (vehicle.isOccupied) Math.toRadians(vehicle.yawDegrees.toDouble()) else 0.0
-        val cameraBackX = if (vehicle.isOccupied) -kotlin.math.sin(yaw).toFloat() * 11f else 7f
-        val cameraBackZ = if (vehicle.isOccupied) -kotlin.math.cos(yaw).toFloat() * 11f else 11f
-        val cameraTargetY = if (vehicle.isOccupied) 2.25f else 2.0f
+        val cameraYaw = if (vehicle.isOccupied) yaw else Math.toRadians(player.facingYawDegrees.toDouble())
+        val cameraDistance = if (vehicle.isOccupied) 10.0f else 7.2f
+        val cameraBackX = -kotlin.math.sin(cameraYaw).toFloat() * cameraDistance
+        val cameraBackZ = -kotlin.math.cos(cameraYaw).toFloat() * cameraDistance
+        val cameraTargetY = if (vehicle.isOccupied) 1.85f else 1.45f
         val desiredCameraX = focusX + cameraBackX
-        val desiredCameraY = 8.5f
+        val desiredCameraY = if (vehicle.isOccupied) 5.8f else 4.4f
         val desiredCameraZ = focusZ + cameraBackZ
         val safeCamera = resolveCameraCollision(
             focusX, cameraTargetY, focusZ,
@@ -796,52 +798,13 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
     }
 
     private fun isCameraInsideBuilding(cameraX: Float, cameraY: Float, cameraZ: Float): Boolean {
-        val blockSize = GameConfig.CITY_BLOCK_SIZE
-        val gridX = floor(cameraX / blockSize).toInt()
-        val gridZ = floor(cameraZ / blockSize).toInt()
-        val clearance = 0.48f
-
-        for (gx in gridX - 1..gridX + 1) {
-            for (gz in gridZ - 1..gridZ + 1) {
-                for (lot in 0..3) {
-                    val buildingX = gx * blockSize + if (lot % 2 == 0) -9.2f else 9.2f
-                    val buildingZ = gz * blockSize + if (lot < 2) -9.2f else 9.2f
-                    val seed = (gx * 73856093) xor (gz * 19349663) xor (lot * 83492791)
-                    val variant = kotlin.math.abs(seed % 5)
-                    val height = 4.5f + variant * 1.45f
-                    val width = 6.8f + (variant % 2) * 0.7f
-                    val depth = 6.8f
-
-                    if (cameraY > -0.55f && cameraY < height + clearance &&
-                        kotlin.math.abs(cameraX - buildingX) < width * 0.5f + clearance &&
-                        kotlin.math.abs(cameraZ - buildingZ) < depth * 0.5f + clearance
-                    ) return true
-                }
-            }
-        }
-        return false
+        return CityLayout.isInsideBuilding(cameraX, cameraY, cameraZ, 0.48f)
     }
 
 
     /** Shared procedural building bounds used by enemy and vehicle collision checks. */
     private fun isBuildingAt(worldX: Float, worldZ: Float): Boolean {
-        val blockSize = GameConfig.CITY_BLOCK_SIZE
-        val gridX = floor(worldX / blockSize).toInt()
-        val gridZ = floor(worldZ / blockSize).toInt()
-        for (gx in gridX - 1..gridX + 1) {
-            for (gz in gridZ - 1..gridZ + 1) {
-                for (lot in 0..3) {
-                    val buildingX = gx * blockSize + if (lot % 2 == 0) -9.2f else 9.2f
-                    val buildingZ = gz * blockSize + if (lot < 2) -9.2f else 9.2f
-                    val seed = (gx * 73856093) xor (gz * 19349663) xor (lot * 83492791)
-                    val variant = kotlin.math.abs(seed % 5)
-                    val width = 6.8f + (variant % 2) * 0.7f
-                    if (kotlin.math.abs(worldX - buildingX) < width * 0.5f + 1.05f &&
-                        kotlin.math.abs(worldZ - buildingZ) < 4.45f) return true
-                }
-            }
-        }
-        return false
+        return CityLayout.isInsideBuilding(worldX, 0.9f, worldZ, 0.72f)
     }
 
     /** Vehicle collisions with buildings, traffic and pedestrians apply condition damage. */
