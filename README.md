@@ -16,6 +16,15 @@ An engine-free native Android open-world game project written in Kotlin and rend
 - Initial 3D blockout containing ground, a road, buildings, a player placeholder, and a vehicle placeholder.
 - APK workflow is manual only. APK creation is reserved for the final project stage.
 
+## Stage 2 — character and animation
+
+- Replaced the single-block player placeholder with an articulated low-poly humanoid assembled from 3D body parts.
+- Added directional facing so the character turns toward the movement direction.
+- Added procedural alternating arm and leg swings for walking and faster running.
+- Added subtle body bounce while moving and a stable idle pose when standing still.
+- Added separate walking/running animation cadence and movement thresholds.
+- Kept the original touch controls, city blockout, vehicle placeholder, camera, and frame-rate independent movement.
+
 ## Development rule
 
 Each stage extends the existing code. Features from earlier stages must remain in place unless a deliberate replacement is needed and documented. Do not build an APK during intermediate stages.
