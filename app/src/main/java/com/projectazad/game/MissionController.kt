@@ -28,6 +28,15 @@ internal class MissionController {
     private var rewardTotal = 0
     val reward: Int get() = rewardTotal
 
+    fun saveToken(): String = "${phase.name}|$phaseEnemyBaseline|$rewardTotal"
+
+    fun restoreToken(token: String) {
+        val parts = token.split('|')
+        phase = parts.getOrNull(0)?.let { runCatching { MissionPhase.valueOf(it) }.getOrNull() } ?: MissionPhase.REACH_CONTACT
+        phaseEnemyBaseline = parts.getOrNull(1)?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+        rewardTotal = parts.getOrNull(2)?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+    }
+
     fun update(playerX: Float, playerZ: Float, defeatedEnemies: Int): MissionStatus {
         when (phase) {
             MissionPhase.REACH_CONTACT -> if (near(playerX, playerZ, contactX, contactZ)) {
