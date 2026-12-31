@@ -37,6 +37,9 @@ The project uses native Android/Kotlin with OpenGL ES 2.0 as a lightweight rende
 ## Current city milestone status
 The current district is a structural prototype made from simple geometry to establish scale and connected street layout. It is not the final realistic city. Textured building facades, detailed architecture, terrain materials, props, rubble, interiors, collision meshes and camera/character navigation remain to be built and tested.
 
+## Stage 6 status
+The combat layer now consumes a valid weapon shot, resolves the nearest living target using temporary collision spheres, applies armor-adjusted damage, and supports optional ray occluders. This is a deterministic gameplay foundation only: it is not yet wired to touch controls, the camera, rendered projectiles, authored world collision, enemy AI, hit reactions, or sound. Those integrations remain future work.
+
 ## Build
 GitHub Actions runs Android debug compilation on pushes to `project-war` and can be started manually. The generated APK is published as a workflow artifact.
 
@@ -47,9 +50,12 @@ GitHub Actions runs Android debug compilation on pushes to `project-war` and can
 - [ ] Detailed textured modular city art and terrain materials
 - [ ] Collision, navigation and camera obstruction handling
 - [ ] Camera input and switchable first-/third-person controls
-- [x] Humanoid skeleton/rig data model and initial locomotion/aim pose evaluator (no visible model yet)\n- [ ] Authored realistic GLB character models, GPU skinning, materials and production animation clips\n- [ ] Player controller and realistic character animation
+- [x] Humanoid skeleton/rig data model and initial locomotion/aim pose evaluator (no visible model yet)
+- [ ] Authored realistic GLB character models, GPU skinning, materials and production animation clips
+- [ ] Player controller and realistic character animation
 - [x] Weapon definitions, ammo/reload state machine and recoil state foundation (not yet connected to gameplay/rendering)
-- [ ] Weapon models, animation, audio and combat integration
+- [x] Hitscan combat foundation: weapon-triggered shots, nearest-target sphere hits, armor-adjusted damage, health and optional ray occlusion
+- [ ] Connect combat to player input, camera aiming, authored collision meshes, weapon models, animation and audio
 - [ ] Enemy AI and encounter design
 - [ ] Selective environment destruction
 - [ ] Campaign missions, dialogue, and Persian localization
