@@ -94,6 +94,15 @@ class EnemyAiController(
         position = patrolPoints.first()
     }
 
+    fun advanceToward(destination: CombatVec3, deltaSeconds: Float, speed: Float = config.movementSpeed) {
+        if (state == EnemyState.DEAD) return
+        val delta = destination - position
+        val distance = delta.length()
+        if (distance <= 0.0001f) return
+        val step = (speed.coerceAtLeast(0f) * deltaSeconds.coerceIn(0f, 0.1f)).coerceAtMost(distance)
+        position = position + delta.normalized() * step
+    }
+
     fun update(input: EnemyAiInput): EnemyAiDecision {
         if (!input.alive) {
             state = EnemyState.DEAD
