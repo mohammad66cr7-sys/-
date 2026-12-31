@@ -22,6 +22,7 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
     private val animation = CharacterAnimationController()
     private val destruction = DestructionSystem.forCity()
     private val interactions = WorldInteractionSystem()
+    private val mission = MissionController()
     private var lastFrameNanos = 0L
     private val model = FloatArray(16)
     private val mvp = FloatArray(16)
@@ -50,6 +51,7 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
         val dt = if (lastFrameNanos == 0L) 0f else (now - lastFrameNanos) / 1_000_000_000f
         lastFrameNanos = now
         player.update(dt, camera)
+        mission.updatePlayerPosition(player.x, player.z)
         destruction.update(dt)
         animation.update(dt, player.movementAmount)
         if (player.movementAmount > 0.12f) {
@@ -75,10 +77,17 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
     fun damageBuilding(index: Int, amount: Float, x: Float, y: Float, z: Float): Boolean = destruction.damage("building_" + index, amount, x, y, z)
     fun damageWindow(buildingIndex: Int, floor: Int, column: Int, amount: Float, x: Float, y: Float, z: Float): Boolean = destruction.damage("window_" + buildingIndex + "_" + floor + "_" + column, amount, x, y, z)
     fun triggerExplosion(x: Float, y: Float, z: Float, radius: Float, damage: Float): Int = destruction.explosion(x, y, z, radius, damage)
-    fun interact(): InteractionResult = interactions.interact(player.x, player.z)
+    fun interact(): InteractionResult {
+        val result = interactions.interact(player.x, player.z)
+        mission.reportInteraction(result.objectId)
+        return result
+    }
     fun nearbyInteraction(): WorldObject? = interactions.nearest(player.x, player.z)
     fun playerSupplies(): PlayerSupplies = interactions.supplies()
     fun isPlayerInCover(): Boolean = interactions.isInCover()
+    fun missionSnapshot(): MissionSnapshot = mission.snapshot()
+    fun reportMissionElimination(targetId: String) { mission.reportElimination(targetId) }
+    fun failMission(reason: String) { mission.fail(reason) }
 
     private fun drawDistrict() {
         // Continuous ground plane beneath the complete first district.
