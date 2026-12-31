@@ -844,13 +844,20 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
     private fun isVehicleBlocked(worldX: Float, worldZ: Float): Boolean {
         // Check the vehicle footprint as well as its center; this prevents the
         // long body from clipping through a wall while its center is still clear.
+        val yaw = Math.toRadians(vehicle.yawDegrees.toDouble())
+        val forwardX = kotlin.math.sin(yaw).toFloat()
+        val forwardZ = kotlin.math.cos(yaw).toFloat()
+        val sideX = kotlin.math.cos(yaw).toFloat()
+        val sideZ = -kotlin.math.sin(yaw).toFloat()
         val samples = arrayOf(
-            floatArrayOf(0f, 0f), floatArrayOf(-0.92f, -1.58f),
-            floatArrayOf(0.92f, -1.58f), floatArrayOf(-0.92f, 1.58f),
-            floatArrayOf(0.92f, 1.58f)
+            floatArrayOf(0f, 0f),
+            floatArrayOf(-0.92f, -1.58f), floatArrayOf(0.92f, -1.58f),
+            floatArrayOf(-0.92f, 1.58f), floatArrayOf(0.92f, 1.58f)
         )
         for (sample in samples) {
-            if (isBuildingAt(worldX + sample[0], worldZ + sample[1])) return true
+            val sx = worldX + sideX * sample[0] + forwardX * sample[1]
+            val sz = worldZ + sideZ * sample[0] + forwardZ * sample[1]
+            if (isBuildingAt(sx, sz)) return true
         }
         for (car in traffic.cars) {
             val dx = worldX - car.x
