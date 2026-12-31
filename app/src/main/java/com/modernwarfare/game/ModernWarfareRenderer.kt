@@ -6,6 +6,8 @@ import android.opengl.GLSurfaceView
 import android.opengl.Matrix
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Stage 3: connected city-district layout with ground, road corridors,
@@ -26,6 +28,10 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
     private val interactions = WorldInteractionSystem()
     private val mission = MissionController()
     private val radio = RadioController()
+    private val weapon = WeaponController(WeaponCatalog.patrolRifle, initialReserveAmmo = 60)
+    private val combat = CombatController(weapon)
+    private val combatTargets = mutableListOf<CombatTarget>()
+    private var lastCombatMessage = "آماده شلیک"
     private var lastFrameNanos = 0L
     private val model = FloatArray(16)
     private val mvp = FloatArray(16)
@@ -63,6 +69,7 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
         val dt = if (lastFrameNanos == 0L) 0f else (now - lastFrameNanos) / 1_000_000_000f
         lastFrameNanos = now
         player.update(dt, camera)
+        weapon.update(dt.coerceIn(0f, 0.1f))
         mission.updatePlayerPosition(player.x, player.z)
         radio.observeMission(mission.snapshot())
         radio.update(dt)
@@ -82,6 +89,55 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
     }
 
     fun setMovement(x: Float, y: Float) { player.setMove(x, y) }
+    fun weaponSnapshot(): WeaponSnapshot = weapon.snapshot
+    fun combatMessage(): String = lastCombatMessage
+    fun fireWeapon(): CombatResult {
+        val yawRadians = Math.toRadians(player.yaw.toDouble()).toFloat()
+        val pitchRadians = Math.toRadians(player.pitch.toDouble()).toFloat()
+        val direction = CombatVec3(
+            sin(yawRadians) * cos(pitchRadians),
+            sin(pitchRadians),
+            -cos(yawRadians) * cos(pitchRadians)
+        )
+        val origin = CombatVec3(player.x, 1.58f, player.z)
+        val result = combat.fire(CombatRay(origin, direction), combatTargets)
+        when (result) {
+            is CombatResult.Rejected -> {
+                if (result.event == WeaponEvent.DryFire) {
+                    audio.play("dry_fire")
+                    lastCombatMessage = "خشاب خالی است؛ تعویض خشاب"
+                } else lastCombatMessage = "در حال آماده‌سازی سلاح"
+            }
+            is CombatResult.Hit -> {
+                audio.play("rifle_fire")
+                lastCombatMessage = "اصابت به هدف: ${result.targetId}"
+                if (!combatTargets.firstOrNull { it.id == result.targetId }!!.isAlive) mission.reportElimination(result.targetId)
+            }
+            is CombatResult.Blocked -> {
+                audio.play("rifle_fire")
+                lastCombatMessage = "گلوله به مانع برخورد کرد"
+            }
+            is CombatResult.Miss -> {
+                audio.play("rifle_fire")
+                lastCombatMessage = "شلیک شد؛ هدفی در مسیر نیست"
+            }
+        }
+        val recoil = weapon.snapshot
+        player.addLook(recoil.recoilYaw * 0.16f, -recoil.recoilPitch * 0.20f)
+        return result
+    }
+    fun reloadWeapon(): WeaponEvent {
+        val event = weapon.startReload()
+        if (event is WeaponEvent.ReloadStarted) {
+            audio.play("reload")
+            lastCombatMessage = "در حال تعویض خشاب"
+        }
+        return event
+    }
+    fun registerCombatTarget(target: CombatTarget) {
+        combatTargets.removeAll { it.id == target.id }
+        combatTargets.add(target)
+    }
     fun addLook(dx: Float, dy: Float) { player.addLook(dx, dy) }
     fun toggleCamera() { player.toggleCamera() }
     fun playWeaponFireSound() { audio.play("rifle_fire") }
