@@ -158,6 +158,7 @@ class GameView(context: Context) : GLSurfaceView(context) {
 
     override fun onPause() { audio.pause(); super.onPause() }
     override fun onResume() { super.onResume(); audio.resume() }
+    internal fun releaseAudio() { audio.release() }
 
     private companion object {
         const val INVALID_POINTER = -1
@@ -970,7 +971,10 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
 
     /** Render nearby procedural traffic with compact low-poly vehicle meshes. */
     private fun drawTraffic() {
+        val focusX = focusPositionX(); val focusZ = focusPositionZ()
         for (car in traffic.cars) {
+            val dx = car.x - focusX; val dz = car.z - focusZ
+            if (dx * dx + dz * dz > 48f * 48f) continue
             val yaw = if (car.alongX) if (car.direction > 0f) 90f else -90f
                 else if (car.direction > 0f) 0f else 180f
             val x = car.x
@@ -994,7 +998,10 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
 
     /** Render pedestrians as animated rounded low-poly characters. */
     private fun drawPedestrians() {
+        val focusX = focusPositionX(); val focusZ = focusPositionZ()
         for (person in pedestrians.people) {
+            val dx = person.x - focusX; val dz = person.z - focusZ
+            if (dx * dx + dz * dz > 42f * 42f) continue
             val bob = kotlin.math.abs(kotlin.math.sin(person.phase)) * 0.045f
             drawSphere(person.x, 1.02f + bob, person.z, 0.30f, 0.52f, 0.19f,
                 person.red, person.green, person.blue, 4)
