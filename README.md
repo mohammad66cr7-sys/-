@@ -118,3 +118,15 @@ This is the foundation prototype, not yet a complete open-world game.
 - Earlier HUD, minimap, mission, combat, enemy AI, vehicle, and touch controls remain integrated.
 - Save/load currently restores the player position only; mission progress, health, ammunition, enemies, and vehicle state are not persisted yet.
 - No APK is built during this intermediate stage.
+
+
+## Stage 11 — stability and release preparation
+
+- Reworked pause-menu handling so opening the in-game menu freezes simulation through a dedicated game-paused state instead of calling the Activity lifecycle pause method.
+- Pause state clears active touch inputs, preventing held movement, boost, or fire input from sticking after the menu opens.
+- Kept Android lifecycle pause/resume handling separate from the in-game pause menu.
+- Corrected the weapon update path so the reload/fire timer is not advanced twice during frames where a shot is not fired.
+- Centered streamed city-block selection on the active gameplay position, including the vehicle while driving.
+- Kept the save feature explicitly position-only; it does not claim to persist mission, combat, enemy, or vehicle state.
+- Reviewed the Android entry point, renderer, HUD, controllers, manifest, and Gradle configuration for API consistency.
+- No APK was built in this stage. A real Android Gradle build and device playtest remain necessary before release.
