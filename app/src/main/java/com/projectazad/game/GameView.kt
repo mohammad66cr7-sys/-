@@ -317,11 +317,15 @@ private class CityRenderer : GLSurfaceView.Renderer {
             vehicle.update(moveX, moveZ, deltaSeconds, boost)
         } else if (!gamePaused) {
             player.update(moveX, moveZ, deltaSeconds, boost)
-            if (firing && weapon.tryFire(deltaSeconds)) {
-                combat.fire(player.x, player.z, player.facingYawDegrees, weapon.range)
-                enemies.hitFrom(player.x, player.z, player.facingYawDegrees, weapon.range)
+            val shotFired = if (firing) {
+                weapon.tryFire(deltaSeconds)
             } else {
                 weapon.update(deltaSeconds)
+                false
+            }
+            if (shotFired) {
+                combat.fire(player.x, player.z, player.facingYawDegrees, weapon.range)
+                enemies.hitFrom(player.x, player.z, player.facingYawDegrees, weapon.range)
             }
         }
         if (!gamePaused && !vehicle.isOccupied) enemies.update(player.x, player.z, deltaSeconds)
