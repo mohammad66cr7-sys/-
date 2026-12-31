@@ -3,7 +3,7 @@ package com.modernwarfare.game
 import android.content.Context
 import org.json.JSONObject
 
-/** Versioned, single-record save. SharedPreferences commit is synchronous and atomic for this record. */
+/** Versioned single-slot local campaign save. */
 internal data class GameSaveData(
     val playerX: Float,
     val playerZ: Float,
@@ -46,34 +46,36 @@ internal class GameSaveStore(context: Context) {
         false
     }
 
-    fun load(): GameSaveData? {\n        return try {
-        val raw = preferences.getString(KEY_SAVE, null) ?: return null
-        val json = JSONObject(raw)
-        if (json.optInt("schema", -1) != SCHEMA) return null
-        val objectsJson = json.optJSONObject("objects") ?: JSONObject()
-        val states = mutableMapOf<String, Pair<Boolean, Boolean>>()
-        val keys = objectsJson.keys()
-        while (keys.hasNext()) {
-            val id = keys.next()
-            val state = objectsJson.optJSONObject(id) ?: continue
-            states[id] = state.optBoolean("available", true) to state.optBoolean("open", false)
+    fun load(): GameSaveData? {
+        return try {
+            val raw = preferences.getString(KEY_SAVE, null) ?: return null
+            val json = JSONObject(raw)
+            if (json.optInt("schema", -1) != SCHEMA) return null
+            val objectsJson = json.optJSONObject("objects") ?: JSONObject()
+            val states = mutableMapOf<String, Pair<Boolean, Boolean>>()
+            val keys = objectsJson.keys()
+            while (keys.hasNext()) {
+                val id = keys.next()
+                val state = objectsJson.optJSONObject(id) ?: continue
+                states[id] = state.optBoolean("available", true) to state.optBoolean("open", false)
+            }
+            GameSaveData(
+                json.optDouble("playerX", 0.0).toFloat().coerceIn(-48f, 48f),
+                json.optDouble("playerZ", 12.0).toFloat().coerceIn(-48f, 48f),
+                json.optDouble("playerYaw", 0.0).toFloat(),
+                json.optDouble("playerPitch", -7.0).toFloat().coerceIn(-72f, 58f),
+                json.optString("cameraMode", "THIRD_PERSON"),
+                json.optInt("reserveAmmo", 60).coerceIn(0, 9999),
+                json.optInt("health", 100).coerceIn(0, 100),
+                json.optInt("equipmentCharges", 1).coerceIn(0, 999),
+                json.optBoolean("inCover", false),
+                states,
+                json.optInt("missionIndex", 0).coerceIn(0, 2),
+                json.optString("missionStatus", "ACTIVE")
+            )
+        } catch (_: Exception) {
+            null
         }
-        GameSaveData(
-            json.optDouble("playerX", 0.0).toFloat().coerceIn(-48f, 48f),
-            json.optDouble("playerZ", 12.0).toFloat().coerceIn(-48f, 48f),
-            json.optDouble("playerYaw", 0.0).toFloat(),
-            json.optDouble("playerPitch", -7.0).toFloat().coerceIn(-72f, 58f),
-            json.optString("cameraMode", "THIRD_PERSON"),
-            json.optInt("reserveAmmo", 60).coerceIn(0, 9999),
-            json.optInt("health", 100).coerceIn(0, 100),
-            json.optInt("equipmentCharges", 1).coerceIn(0, 999),
-            json.optBoolean("inCover", false),
-            states,
-            json.optInt("missionIndex", 0).coerceIn(0, 2),
-            json.optString("missionStatus", "ACTIVE")
-        )
-    } catch (_: Exception) {
-        null
     }
 
     fun clear(): Boolean = preferences.edit().remove(KEY_SAVE).commit()
