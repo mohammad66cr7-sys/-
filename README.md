@@ -254,3 +254,12 @@ This is the foundation prototype, not yet a complete open-world game.
 - Reworked the on-foot follow camera to stay behind the player's current facing direction instead of using a fixed diagonal offset.
 - Kept the previous vehicle, missions, combat, traffic, pedestrian, save/load, and HUD systems in the source.
 - This repair pass addresses concrete engine and world-consistency defects; it does not yet turn the procedural low-poly art into GTA-level photorealistic assets. Detailed human models, authored buildings, high-quality vehicle meshes, material maps, and full gameplay/device verification remain major work.
+
+
+## Stage 30 — humanoid character refinement
+
+- Reworked the player silhouette into layered pelvis, chest, shoulder, neck, head, upper/lower arm, hand, upper/lower leg, ankle, and shoe forms.
+- Added simple facial landmarks (hair cap, ears, eyes, and nose) and separated clothing/skin material colors for a more readable human figure.
+- Preserved the existing movement-driven limb animation and facing direction.
+- This is still procedural low-poly geometry assembled from scaled sphere meshes. It is an intermediate visual improvement, not a photorealistic scanned character or a full skeletal animation rig.
+- No APK was built and no tests were run in this intermediate stage, as requested.
