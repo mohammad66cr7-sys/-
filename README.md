@@ -15,32 +15,27 @@ A story-driven, realistic 3D military action shooter for Android, inspired by th
 - **Playable cast:** Multiple distinct heroes
 - **Weapons:** Modern firearms with detailed reload, recoil, firing, aiming, and audio feedback
 - **Combat:** Responsive controls, enemy AI, cover, stealth options, and combat encounters
-- **Environment:** Selective, performance-aware destruction (glass, props, cover and designated structural pieces)
+- **Environment:** Selective, performance-aware destruction
 - **Progression:** Campaign progression, unlocks, weapon customization, equipment, character progression, and ranks
 - **Language:** Persian-first UI and subtitles
 - **Vehicles:** Not planned for the initial game
 - **Target package size:** Under 500 MB, treated as a design target rather than a guarantee
 
-## Quality principles
-1. No placeholder cube people or pixel-art presentation in the intended final art direction.
-2. Use properly rigged humanoid characters, believable proportions, materials, lighting, and animation.
-3. Build modular city assets with collision and occlusion designed for mobile.
-4. Use level-of-detail, texture compression, asset streaming, and scalable graphics settings.
-5. Implement destruction selectively; do not simulate every building as fully destructible.
-6. Keep gameplay systems modular and add features incrementally without silently removing completed features.
-7. Test on real Android hardware and profile frame time, memory, heat, and battery use.
+## Non-negotiable visual and quality target
+The simple geometry used in early milestones is temporary layout/debug scaffolding only. It is not acceptable as final game art. The final target requires detailed realistic 3D environments and properly rigged, proportioned characters, high-quality materials and textures, coherent terrain and road continuity, collision, camera obstruction handling, and systematic bug fixing. Do not describe a blockout as a finished realistic city. Production-quality art assets and device testing must be completed before claiming those goals are met.
 
 ## Technical baseline
-The project uses native Android/Kotlin with OpenGL ES 2.0 as a lightweight rendering foundation. It is not a finished commercial-grade engine. The renderer is being developed incrementally and does not yet contain final production character models, authored city assets, a campaign, or complete combat systems.
+The project uses native Android/Kotlin with OpenGL ES 2.0 as a lightweight rendering foundation. It is not a finished commercial-grade engine. Production assets, physically based materials, full collision/navigation, authored animation, campaign, and combat are still future milestones.
 
 ## Completed milestones
 - [x] Android project foundation and Gradle build workflow
 - [x] OpenGL ES 2.0 rendering pipeline with shader compile/link error checks
-- [x] Perspective 3D camera and reusable cube geometry
+- [x] Perspective 3D camera and reusable geometry
 - [x] Depth testing, face culling, directional diffuse lighting, and distance fog
-- [x] Procedural urban street blockout to validate camera, lighting, scale, and depth
+- [x] First connected city-district layout: continuous ground, main avenue, cross streets, sidewalks, building footprint plan and basic layout validation
 
-The current city is a renderer-validation blockout made from simple geometry. It is not the final realistic city art; detailed modular assets, materials, textures, and character models are later milestones.
+## Current city milestone status
+The current district is a structural prototype made from simple geometry to establish scale and connected street layout. It is not the final realistic city. Textured building facades, detailed architecture, terrain materials, props, rubble, interiors, collision meshes and camera/character navigation remain to be built and tested.
 
 ## Build
 GitHub Actions runs Android debug compilation on pushes to `project-war` and can be started manually. The generated APK is published as a workflow artifact.
@@ -48,11 +43,13 @@ GitHub Actions runs Android debug compilation on pushes to `project-war` and can
 ## Development roadmap
 - [x] Android project foundation and build validation
 - [x] Rendering architecture and 3D camera foundation
+- [x] Connected city-district ground, road and footprint layout
+- [ ] Detailed textured modular city art and terrain materials
+- [ ] Collision, navigation and camera obstruction handling
 - [ ] Camera input and switchable first-/third-person controls
-- [ ] Player controller and character animation
+- [ ] Player controller and realistic character animation
 - [ ] Weapon framework, reload/recoil, and combat feedback
 - [ ] Enemy AI and encounter design
-- [ ] Production modular war-damaged city environment
 - [ ] Selective environment destruction
 - [ ] Campaign missions, dialogue, and Persian localization
 - [ ] Progression, equipment, and save system
