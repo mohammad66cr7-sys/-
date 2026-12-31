@@ -112,6 +112,22 @@ class WeaponController(
         return WeaponEvent.ReloadStarted(minOf(definition.magazineCapacity - magazine, reserve))
     }
 
+    fun addReserveAmmo(amount: Int): Int {
+        require(amount >= 0)
+        val accepted = minOf(amount, definition.reserveCapacity - reserve)
+        reserve += accepted
+        return accepted
+    }
+
+    fun restoreAmmo(magazineAmmo: Int, reserveAmmo: Int) {
+        require(!reloading)
+        magazine = magazineAmmo.coerceIn(0, definition.magazineCapacity)
+        reserve = reserveAmmo.coerceIn(0, definition.reserveCapacity)
+        cooldown = 0f
+        recoilPitch = 0f
+        recoilYaw = 0f
+    }
+
     fun cancelReload() {
         reloading = false
         reloadElapsed = 0f
