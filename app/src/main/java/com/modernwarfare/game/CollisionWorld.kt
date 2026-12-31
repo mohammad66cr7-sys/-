@@ -43,6 +43,46 @@ internal object CollisionWorld {
                 z < building.z + building.depth * 0.5f + radius
         }
 
+    /** Nearest 3D ray hit against building proxy boxes, respecting building height. */
+    fun rayBlockingDistance(ray: CombatRay, maxDistance: Float): Float? {
+        var nearest: Float? = null
+        CityLayout.buildings.forEach { b ->
+            val hit = rayAabb(
+                ray, 0f, b.x - b.width * 0.5f, 0f, b.z - b.depth * 0.5f,
+                b.height, b.x + b.width * 0.5f, b.height, b.z + b.depth * 0.5f
+            )
+            if (hit != null && hit <= maxDistance && (nearest == null || hit < nearest!!)) nearest = hit
+        }
+        return nearest
+    }
+
+    private fun rayAabb(
+        ray: CombatRay,
+        minY: Float, minX: Float, minZ: Float,
+        maxY: Float, maxX: Float, maxZ: Float
+    ): Float? {
+        var low = 0f
+        var high = Float.POSITIVE_INFINITY
+        val o = ray.origin
+        val d = ray.normalizedDirection
+        fun axis(origin: Float, direction: Float, minimum: Float, maximum: Float): Boolean {
+            if (abs(direction) < EPSILON) return origin in minimum..maximum
+            val a = (minimum - origin) / direction
+            val b = (maximum - origin) / direction
+            low = max(low, min(a, b))
+            high = min(high, max(a, b))
+            return low <= high
+        }
+        if (!axis(o.x, d.x, minX, maxX)) return null
+        if (!axis(o.y, d.y, minY, maxY)) return null
+        if (!axis(o.z, d.z, minZ, maxZ)) return null
+        return when {
+            low >= 0f -> low
+            high >= 0f -> high
+            else -> null
+        }
+    }
+
     /** Returns true when the open segment intersects any building footprint. */
     fun segmentBlocked(
         startX: Float, startZ: Float, endX: Float, endZ: Float, padding: Float = 0f
