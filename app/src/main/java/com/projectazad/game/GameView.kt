@@ -188,6 +188,8 @@ private class CityRenderer : GLSurfaceView.Renderer {
         false, 4, 0, false, 0f, 100f, "FIRST CONTACT", "Reach the contact point", 0, false, 0f, 11f)
     fun hudSnapshot(): HudSnapshot = hud
     private lateinit var vertices: FloatBuffer
+    private lateinit var sphereVertices: FloatBuffer
+    private var sphereVertexCount = 0
     private val atlasRect = FloatArray(4)
 
     private val cube = floatArrayOf(
@@ -303,10 +305,72 @@ private class CityRenderer : GLSurfaceView.Renderer {
             .order(ByteOrder.nativeOrder())
             .asFloatBuffer()
         vertices.put(interleaved).position(0)
+        val sphereData = buildSphereVertexData(12, 18)
+        sphereVertexCount = sphereData.size / 5
+        sphereVertices = ByteBuffer.allocateDirect(sphereData.size * Float.SIZE_BYTES)
+            .order(ByteOrder.nativeOrder()).asFloatBuffer()
+        sphereVertices.put(sphereData).position(0)
         materialAtlas = createMaterialAtlas()
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, materialAtlas)
         GLES20.glUniform1i(textureHandle, 0)
+    }
+
+    private fun buildSphereVertexData(rings: Int, sectors: Int): FloatArray {
+        val data = ArrayList<Float>()
+        for (ring in 0 until rings) {
+            val v0 = ring.toFloat() / rings
+            val v1 = (ring + 1).toFloat() / rings
+            val phi0 = Math.PI.toFloat() * (v0 - 0.5f)
+            val phi1 = Math.PI.toFloat() * (v1 - 0.5f)
+            for (sector in 0 until sectors) {
+                val u0 = sector.toFloat() / sectors
+                val u1 = (sector + 1).toFloat() / sectors
+                val theta0 = u0 * Math.PI.toFloat() * 2f
+                val theta1 = u1 * Math.PI.toFloat() * 2f
+                val points = arrayOf(
+                    spherePoint(phi0, theta0), spherePoint(phi1, theta0), spherePoint(phi1, theta1),
+                    spherePoint(phi0, theta0), spherePoint(phi1, theta1), spherePoint(phi0, theta1)
+                )
+                val uv = arrayOf(floatArrayOf(u0, v0), floatArrayOf(u0, v1), floatArrayOf(u1, v1),
+                    floatArrayOf(u0, v0), floatArrayOf(u1, v1), floatArrayOf(u1, v0))
+                for (i in points.indices) {
+                    data.add(points[i][0]); data.add(points[i][1]); data.add(points[i][2])
+                    data.add(uv[i][0]); data.add(uv[i][1])
+                }
+            }
+        }
+        return data.toFloatArray()
+    }
+
+    private fun spherePoint(phi: Float, theta: Float): FloatArray {
+        val cp = kotlin.math.cos(phi)
+        return floatArrayOf(cp * kotlin.math.cos(theta), kotlin.math.sin(phi), cp * kotlin.math.sin(theta))
+    }
+
+    private fun drawSphere(
+        x: Float, y: Float, z: Float,
+        sx: Float, sy: Float, sz: Float,
+        red: Float, green: Float, blue: Float,
+        material: Int
+    ) {
+        setMaterial(material)
+        Matrix.setIdentityM(model, 0)
+        Matrix.translateM(model, 0, x, y, z)
+        Matrix.scaleM(model, 0, sx, sy, sz)
+        Matrix.multiplyMM(mvp, 0, view, 0, model, 0)
+        Matrix.multiplyMM(mvp, 0, projection, 0, mvp, 0)
+        GLES20.glUniformMatrix4fv(mvpHandle, 1, false, mvp, 0)
+        GLES20.glUniform4f(colorHandle, red, green, blue, 1f)
+        sphereVertices.position(0)
+        GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 5 * Float.SIZE_BYTES, sphereVertices)
+        sphereVertices.position(3)
+        GLES20.glVertexAttribPointer(uvHandle, 2, GLES20.GL_FLOAT, false, 5 * Float.SIZE_BYTES, sphereVertices)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, sphereVertexCount)
+        vertices.position(0)
+        GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 5 * Float.SIZE_BYTES, vertices)
+        vertices.position(3)
+        GLES20.glVertexAttribPointer(uvHandle, 2, GLES20.GL_FLOAT, false, 5 * Float.SIZE_BYTES, vertices)
     }
 
     private fun buildCubeVertexData(source: FloatArray): FloatArray {
@@ -593,8 +657,8 @@ private class CityRenderer : GLSurfaceView.Renderer {
             val pulse = if (enemy.state == EnemyState.ATTACK) 0.12f else 0f
             drawEnemyPart(enemy.x, enemy.z, 0f, 1.05f, 0f, 0.62f, 0.82f, 0.34f,
                 yaw, 0.58f + pulse, 0.12f, 0.10f)
-            drawEnemyPart(enemy.x, enemy.z, 0f, 1.70f, 0f, 0.42f, 0.42f, 0.42f,
-                yaw, 0.82f, 0.55f, 0.38f)
+            drawSphere(enemy.x, 1.70f, enemy.z, 0.24f, 0.25f, 0.24f,
+                0.82f, 0.55f, 0.38f, 4)
             drawEnemyPart(enemy.x, enemy.z, -0.42f, 1.28f, 0f, 0.22f, 0.60f, 0.24f,
                 yaw, 0.45f, 0.08f, 0.07f)
             drawEnemyPart(enemy.x, enemy.z, 0.42f, 1.28f, 0f, 0.22f, 0.60f, 0.24f,
@@ -631,8 +695,8 @@ private class CityRenderer : GLSurfaceView.Renderer {
             if (!target.isDefeated) {
                 drawCube(target.x, 0.95f, target.z, 0.62f, 1.05f, 0.38f,
                     0.62f, 0.16f, 0.12f)
-                drawCube(target.x, 1.72f, target.z, 0.42f, 0.42f, 0.42f,
-                    0.82f, 0.63f, 0.48f)
+                drawSphere(target.x, 1.72f, target.z, 0.22f, 0.22f, 0.22f,
+                    0.82f, 0.63f, 0.48f, 4)
                 drawCube(target.x - 0.13f, 1.78f, target.z - 0.22f, 0.07f, 0.07f, 0.04f,
                     0.95f, 0.85f, 0.30f)
                 drawCube(target.x + 0.13f, 1.78f, target.z - 0.22f, 0.07f, 0.07f, 0.04f,
@@ -783,8 +847,8 @@ private class CityRenderer : GLSurfaceView.Renderer {
 
         drawCharacterPart(0f, 1.08f + bob, 0f, 0.62f, 0.82f, 0.34f,
             0f, yaw, 0f, 0.12f, 0.30f, 0.78f)
-        drawCharacterPart(0f, 1.72f + bob, 0f, 0.40f, 0.42f, 0.40f,
-            0f, yaw, 0f, 0.88f, 0.69f, 0.52f)
+        drawSphere(player.x, 1.72f + bob, player.z, 0.21f, 0.22f, 0.21f,
+            0.88f, 0.69f, 0.52f, 4)
 
         // Upper arms.
         drawCharacterPart(-0.43f, 1.28f + bob, 0f, 0.22f, 0.62f, 0.24f,
