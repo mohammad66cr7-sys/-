@@ -57,7 +57,7 @@ internal class GameHudView(context: Context, private val onInteract: () -> Unit)
 
         val bw = 174f * s
         val bh = 54f * s
-        button.set(width - bw - pad, height - bh - pad, width - pad, height - pad)
+        button.set(this.width - bw - pad, height - bh - pad, this.width - pad, height - pad)
         canvas.drawRoundRect(button, 13f * s, 13f * s, panel)
         text.textAlign = Paint.Align.CENTER
         canvas.drawText("تعامل", button.centerX(), button.centerY() - 3f * s, text)
