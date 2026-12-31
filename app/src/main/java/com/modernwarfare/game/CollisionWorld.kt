@@ -48,8 +48,8 @@ internal object CollisionWorld {
         var nearest: Float? = null
         CityLayout.buildings.forEach { b ->
             val hit = rayAabb(
-                ray, 0f, b.x - b.width * 0.5f, 0f, b.z - b.depth * 0.5f,
-                b.height, b.x + b.width * 0.5f, b.height, b.z + b.depth * 0.5f
+                ray, b.x - b.width * 0.5f, 0f, b.z - b.depth * 0.5f,
+                b.x + b.width * 0.5f, b.height, b.z + b.depth * 0.5f
             )
             if (hit != null && hit <= maxDistance && (nearest == null || hit < nearest!!)) nearest = hit
         }
@@ -58,8 +58,8 @@ internal object CollisionWorld {
 
     private fun rayAabb(
         ray: CombatRay,
-        minY: Float, minX: Float, minZ: Float,
-        maxY: Float, maxX: Float, maxZ: Float
+        minX: Float, minY: Float, minZ: Float,
+        maxX: Float, maxY: Float, maxZ: Float
     ): Float? {
         var low = 0f
         var high = Float.POSITIVE_INFINITY
