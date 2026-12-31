@@ -19,6 +19,7 @@ internal data class CombatTarget(
  */
 internal class CombatController {
     val targets = mutableListOf(
+        CombatTarget(0f, 18f),
         CombatTarget(0f, -15f),
         CombatTarget(12f, -25f),
         CombatTarget(-13f, -31f),
