@@ -3,7 +3,6 @@ package com.modernwarfare.game
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -69,6 +68,7 @@ internal object GltfAssetPipeline {
                 }
             }
         }
+        require(glb.remaining() == 0) { "GLB has an incomplete trailing chunk header" }
         val root = requireNotNull(json) { "GLB JSON chunk is missing" }
         val asset = root.optJSONObject("asset") ?: error("glTF asset metadata is missing")
         require(asset.optString("version") == "2.0") { "Only glTF 2.0 is supported" }
@@ -95,6 +95,9 @@ internal object GltfAssetPipeline {
                 require(primitive.optInt("mode", 4) == 4) { "Only triangle primitives are supported" }
                 require(!primitive.has("targets")) { "Morph targets are not supported by this loader" }
                 val attributes = primitive.optJSONObject("attributes") ?: error("Primitive attributes missing")
+                require(!attributes.has("JOINTS_0") && !attributes.has("WEIGHTS_0")) {
+                    "Skinned primitives are not supported by the static mesh loader"
+                }
                 val positionAccessor = attributes.optInt("POSITION", -1)
                 require(positionAccessor >= 0) { "Primitive POSITION attribute is required" }
                 val positions = readFloatAttribute(positionAccessor, 3, accessors, views, bin)
@@ -158,9 +161,15 @@ internal object GltfAssetPipeline {
         val elementBytes = componentBytes * components
         val stride = view.optInt("byteStride", elementBytes)
         require(stride >= elementBytes && stride <= 252) { "Accessor stride is invalid" }
-        val start = view.optInt("byteOffset", 0) + accessor.optInt("byteOffset", 0)
+        val viewStart = view.optInt("byteOffset", 0)
+        val viewLength = view.optInt("byteLength", -1)
+        val accessorOffset = accessor.optInt("byteOffset", 0)
+        val start = viewStart + accessorOffset
         val end = start.toLong() + (count - 1L) * stride + elementBytes
-        require(start >= 0 && end <= binary.limit()) { "Accessor reads outside the binary buffer" }
+        require(viewStart >= 0 && viewLength >= 0 && accessorOffset >= 0 &&
+            end <= viewStart.toLong() + viewLength && end <= binary.limit()) {
+            "Accessor reads outside its bufferView"
+        }
         return Triple(accessor, start, stride)
     }
 
