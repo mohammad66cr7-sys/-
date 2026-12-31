@@ -677,17 +677,12 @@ private class CityRenderer : GLSurfaceView.Renderer {
         red: Float, green: Float, blue: Float,
         material: Int = 4
     ) {
-        setMaterial(material)
         Matrix.setIdentityM(model, 0)
         Matrix.translateM(model, 0, baseX, 0f, baseZ)
         Matrix.rotateM(model, 0, yaw, 0f, 1f, 0f)
         Matrix.translateM(model, 0, localX, localY, localZ)
-        Matrix.scaleM(model, 0, sx, sy, sz)
-        Matrix.multiplyMM(mvp, 0, view, 0, model, 0)
-        Matrix.multiplyMM(mvp, 0, projection, 0, mvp, 0)
-        GLES20.glUniformMatrix4fv(mvpHandle, 1, false, mvp, 0)
-        GLES20.glUniform4f(colorHandle, red, green, blue, 1f)
-        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, 36)
+        Matrix.scaleM(model, 0, sx * 0.5f, sy * 0.5f, sz * 0.5f)
+        drawCurrentSphere(red, green, blue, material)
     }
 
     private fun drawCombatTargets() {
@@ -717,8 +712,8 @@ private class CityRenderer : GLSurfaceView.Renderer {
         val x = vehicle.x
         val z = vehicle.z
         val yaw = vehicle.yawDegrees
-        drawVehiclePart(x, 0.58f, z, 2.05f, 0.72f, 3.65f, yaw, 0.72f, 0.12f, 0.08f)
-        drawVehiclePart(x, 1.12f, z - 0.12f, 1.72f, 0.72f, 1.75f, yaw, 0.18f, 0.30f, 0.42f)
+        drawVehicleRoundedPart(x, 0.58f, z, 2.05f, 0.72f, 3.65f, yaw, 0.72f, 0.12f, 0.08f)
+        drawVehicleRoundedPart(x, 1.12f, z - 0.12f, 1.72f, 0.72f, 1.75f, yaw, 0.18f, 0.30f, 0.42f)
         drawVehiclePart(x, 1.52f, z - 0.12f, 1.45f, 0.08f, 1.48f, yaw, 0.12f, 0.18f, 0.23f)
         for (side in floatArrayOf(-1f, 1f)) {
             drawVehiclePart(x + side * 1.0f, 0.38f, z - 1.15f, 0.32f, 0.62f, 0.72f,
@@ -730,6 +725,39 @@ private class CityRenderer : GLSurfaceView.Renderer {
             drawVehiclePart(x + side * 0.72f, 0.72f, z + 1.83f, 0.35f, 0.22f, 0.08f,
                 yaw, 0.72f, 0.04f, 0.035f)
         }
+    }
+
+    /**
+     * Draw an ellipsoid from the unit-sphere mesh using the current model matrix.
+     * Restores cube attribute pointers so later primitive draws remain valid.
+     */
+    private fun drawCurrentSphere(red: Float, green: Float, blue: Float, material: Int) {
+        setMaterial(material)
+        Matrix.multiplyMM(mvp, 0, view, 0, model, 0)
+        Matrix.multiplyMM(mvp, 0, projection, 0, mvp, 0)
+        GLES20.glUniformMatrix4fv(mvpHandle, 1, false, mvp, 0)
+        GLES20.glUniform4f(colorHandle, red, green, blue, 1f)
+        sphereVertices.position(0)
+        GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 5 * Float.SIZE_BYTES, sphereVertices)
+        sphereVertices.position(3)
+        GLES20.glVertexAttribPointer(uvHandle, 2, GLES20.GL_FLOAT, false, 5 * Float.SIZE_BYTES, sphereVertices)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, sphereVertexCount)
+        vertices.position(0)
+        GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 5 * Float.SIZE_BYTES, vertices)
+        vertices.position(3)
+        GLES20.glVertexAttribPointer(uvHandle, 2, GLES20.GL_FLOAT, false, 5 * Float.SIZE_BYTES, vertices)
+    }
+
+    private fun drawVehicleRoundedPart(
+        x: Float, y: Float, z: Float,
+        sx: Float, sy: Float, sz: Float, yaw: Float,
+        red: Float, green: Float, blue: Float
+    ) {
+        Matrix.setIdentityM(model, 0)
+        Matrix.translateM(model, 0, x, y, z)
+        Matrix.rotateM(model, 0, yaw, 0f, 1f, 0f)
+        Matrix.scaleM(model, 0, sx * 0.5f, sy * 0.5f, sz * 0.5f)
+        drawCurrentSphere(red, green, blue, 5)
     }
 
     private fun drawVehiclePart(
@@ -873,19 +901,14 @@ private class CityRenderer : GLSurfaceView.Renderer {
         rotationX: Float, rotationY: Float, rotationZ: Float,
         red: Float, green: Float, blue: Float
     ) {
-        setMaterial(4)
         Matrix.setIdentityM(model, 0)
         Matrix.translateM(model, 0, player.x, 0f, player.z)
         Matrix.rotateM(model, 0, rotationY, 0f, 1f, 0f)
         Matrix.translateM(model, 0, localX, localY, localZ)
         Matrix.rotateM(model, 0, rotationX, 1f, 0f, 0f)
         Matrix.rotateM(model, 0, rotationZ, 0f, 0f, 1f)
-        Matrix.scaleM(model, 0, sx, sy, sz)
-        Matrix.multiplyMM(mvp, 0, view, 0, model, 0)
-        Matrix.multiplyMM(mvp, 0, projection, 0, mvp, 0)
-        GLES20.glUniformMatrix4fv(mvpHandle, 1, false, mvp, 0)
-        GLES20.glUniform4f(colorHandle, red, green, blue, 1f)
-        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, 36)
+        Matrix.scaleM(model, 0, sx * 0.5f, sy * 0.5f, sz * 0.5f)
+        drawCurrentSphere(red, green, blue, 4)
     }
 
     private fun drawCube(
