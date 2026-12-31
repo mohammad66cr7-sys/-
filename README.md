@@ -84,3 +84,13 @@ This is the foundation prototype, not yet a complete open-world game.
 - Added on-foot/vehicle status with vehicle speed and condition.
 - The overlay does not consume touch input, preserving existing multi-touch controls.
 - HUD values are published as a compact snapshot from the render loop.
+
+## Stage 8 — first story mission
+
+- Added a reusable mission controller with explicit mission phases.
+- Added the first mission, "First Contact", with a contact waypoint, a hostile-clear objective, and an extraction waypoint.
+- Mission progress updates from the player's current position and the existing enemy defeat counter.
+- Added a visible 3D waypoint marker for navigation objectives.
+- Added mission title, current objective, completion state, and a 500-credit reward to the HUD.
+- The mission runs alongside the existing city, character, vehicle, weapon, enemy AI, and touch systems.
+- This is a first mission framework prototype; branching dialogue, cinematic cutscenes, stealth objectives, and persistent mission saves are reserved for later development.
