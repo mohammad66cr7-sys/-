@@ -1,0 +1,115 @@
+package com.modernwarfare.game
+
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sqrt
+
+/**
+ * Stage 19 lightweight collision world.
+ * Uses expanded axis-aligned building footprints, swept substeps and segment/AABB tests.
+ * These are gameplay collision proxies; they are not a replacement for authored mesh colliders.
+ */
+internal object CollisionWorld {
+    private const val WORLD_LIMIT = 48f
+    private const val EPSILON = 0.0001f
+
+    data class Position2(val x: Float, val z: Float)
+
+    fun moveActor(x: Float, z: Float, dx: Float, dz: Float, radius: Float): Position2 {
+        val safeRadius = radius.coerceIn(0.05f, 1.5f)
+        val distance = sqrt(dx * dx + dz * dz)
+        val steps = max(1, kotlin.math.ceil(distance / (safeRadius * 0.35f)).toInt())
+        val stepX = dx / steps
+        val stepZ = dz / steps
+        var px = x.coerceIn(-WORLD_LIMIT + safeRadius, WORLD_LIMIT - safeRadius)
+        var pz = z.coerceIn(-WORLD_LIMIT + safeRadius, WORLD_LIMIT - safeRadius)
+
+        repeat(steps) {
+            val candidateX = (px + stepX).coerceIn(-WORLD_LIMIT + safeRadius, WORLD_LIMIT - safeRadius)
+            if (isClear(candidateX, pz, safeRadius)) px = candidateX
+
+            val candidateZ = (pz + stepZ).coerceIn(-WORLD_LIMIT + safeRadius, WORLD_LIMIT - safeRadius)
+            if (isClear(px, candidateZ, safeRadius)) pz = candidateZ
+        }
+        return Position2(px, pz)
+    }
+
+    fun isClear(x: Float, z: Float, radius: Float): Boolean =
+        CityLayout.buildings.none { building ->
+            x > building.x - building.width * 0.5f - radius &&
+                x < building.x + building.width * 0.5f + radius &&
+                z > building.z - building.depth * 0.5f - radius &&
+                z < building.z + building.depth * 0.5f + radius
+        }
+
+    /** Returns true when the open segment intersects any building footprint. */
+    fun segmentBlocked(
+        startX: Float, startZ: Float, endX: Float, endZ: Float, padding: Float = 0f
+    ): Boolean = CityLayout.buildings.any { b ->
+        segmentIntersectsAabb(
+            startX, startZ, endX, endZ,
+            b.x - b.width * 0.5f - padding, b.z - b.depth * 0.5f - padding,
+            b.x + b.width * 0.5f + padding, b.z + b.depth * 0.5f + padding
+        )
+    }
+
+    /**
+     * Prevents third-person camera clipping by shortening its boom before the first
+     * building footprint. The result stays between pivot and requested camera point.
+     */
+    fun safeCameraPosition(
+        pivotX: Float, pivotZ: Float, desiredX: Float, desiredZ: Float, padding: Float = 0.24f
+    ): Position2 {
+        var nearest = 1f
+        CityLayout.buildings.forEach { b ->
+            val hit = segmentEntryFraction(
+                pivotX, pivotZ, desiredX, desiredZ,
+                b.x - b.width * 0.5f - padding, b.z - b.depth * 0.5f - padding,
+                b.x + b.width * 0.5f + padding, b.z + b.depth * 0.5f + padding
+            )
+            if (hit != null && hit < nearest) nearest = hit
+        }
+        val fraction = if (nearest < 1f) (nearest - 0.025f).coerceAtLeast(0.08f) else 1f
+        return Position2(
+            pivotX + (desiredX - pivotX) * fraction,
+            pivotZ + (desiredZ - pivotZ) * fraction
+        )
+    }
+
+    private fun segmentIntersectsAabb(
+        x0: Float, z0: Float, x1: Float, z1: Float,
+        minX: Float, minZ: Float, maxX: Float, maxZ: Float
+    ): Boolean = segmentEntryFraction(x0, z0, x1, z1, minX, minZ, maxX, maxZ) != null
+
+    private fun segmentEntryFraction(
+        x0: Float, z0: Float, x1: Float, z1: Float,
+        minX: Float, minZ: Float, maxX: Float, maxZ: Float
+    ): Float? {
+        var tMin = 0f
+        var tMax = 1f
+        val dx = x1 - x0
+        val dz = z1 - z0
+
+        if (abs(dx) < EPSILON) {
+            if (x0 < minX || x0 > maxX) return null
+        } else {
+            val a = (minX - x0) / dx
+            val b = (maxX - x0) / dx
+            tMin = max(tMin, min(a, b))
+            tMax = min(tMax, max(a, b))
+            if (tMin > tMax) return null
+        }
+
+        if (abs(dz) < EPSILON) {
+            if (z0 < minZ || z0 > maxZ) return null
+        } else {
+            val a = (minZ - z0) / dz
+            val b = (maxZ - z0) / dz
+            tMin = max(tMin, min(a, b))
+            tMax = min(tMax, max(a, b))
+            if (tMin > tMax) return null
+        }
+        return tMin.takeIf { it in 0f..1f }
+    }
+}
