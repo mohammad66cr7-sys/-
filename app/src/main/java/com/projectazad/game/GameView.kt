@@ -860,16 +860,56 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
             if (isBuildingAt(sx, sz)) return true
         }
         for (car in traffic.cars) {
-            val dx = worldX - car.x
-            val dz = worldZ - car.z
-            if (dx * dx + dz * dz < 8.0f) return true
+            if (overlapsTrafficCar(worldX, worldZ, car)) return true
         }
         for (person in pedestrians.people) {
-            val dx = worldX - person.x
-            val dz = worldZ - person.z
-            if (dx * dx + dz * dz < 4.0f) return true
+            // Test the pedestrian against the oriented vehicle rectangle rather
+            // than a large circular radius that blocks empty space at the corners.
+            val dx = person.x - worldX
+            val dz = person.z - worldZ
+            val localForward = dx * forwardX + dz * forwardZ
+            val localSide = dx * sideX + dz * sideZ
+            val nearestForward = localForward.coerceIn(-1.95f, 1.95f)
+            val nearestSide = localSide.coerceIn(-1.05f, 1.05f)
+            val outsideForward = localForward - nearestForward
+            val outsideSide = localSide - nearestSide
+            if (outsideForward * outsideForward + outsideSide * outsideSide < 0.45f * 0.45f) return true
         }
         return false
+    }
+
+    /** Separating-axis test between the player car and an axis-aligned traffic lane car. */
+    private fun overlapsTrafficCar(carX: Float, carZ: Float, other: TrafficCar): Boolean {
+        val angle = Math.toRadians(vehicle.yawDegrees.toDouble())
+        val playerForwardX = kotlin.math.sin(angle).toFloat()
+        val playerForwardZ = kotlin.math.cos(angle).toFloat()
+        val playerSideX = kotlin.math.cos(angle).toFloat()
+        val playerSideZ = -kotlin.math.sin(angle).toFloat()
+
+        val otherForwardX = if (other.alongX) other.direction else 0f
+        val otherForwardZ = if (other.alongX) 0f else other.direction
+        val otherSideX = otherForwardZ
+        val otherSideZ = -otherForwardX
+        val dx = other.x - carX
+        val dz = other.z - carZ
+
+        val axes = arrayOf(
+            floatArrayOf(playerForwardX, playerForwardZ),
+            floatArrayOf(playerSideX, playerSideZ),
+            floatArrayOf(otherForwardX, otherForwardZ),
+            floatArrayOf(otherSideX, otherSideZ)
+        )
+        for (axis in axes) {
+            val distance = kotlin.math.abs(dx * axis[0] + dz * axis[1])
+            val playerRadius = 1.95f * kotlin.math.abs(playerForwardX * axis[0] +
+                playerForwardZ * axis[1]) +
+                1.05f * kotlin.math.abs(playerSideX * axis[0] + playerSideZ * axis[1])
+            val otherRadius = 1.52f * kotlin.math.abs(otherForwardX * axis[0] +
+                otherForwardZ * axis[1]) +
+                0.86f * kotlin.math.abs(otherSideX * axis[0] + otherSideZ * axis[1])
+            if (distance >= playerRadius + otherRadius) return false
+        }
+        return true
     }
 
     private fun focusPositionX(): Float = if (vehicle.isOccupied) vehicle.x else player.x
