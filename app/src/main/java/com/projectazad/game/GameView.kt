@@ -21,6 +21,7 @@ class GameView(context: Context) : GLSurfaceView(context) {
     private val scene = CityRenderer()
     private var joystickPointer = INVALID_POINTER
     private var boostPointer = INVALID_POINTER
+    private var vehicleTogglePointer = INVALID_POINTER
     private var joystickOriginX = 0f
     private var joystickOriginY = 0f
 
@@ -54,6 +55,11 @@ class GameView(context: Context) : GLSurfaceView(context) {
                         boostPointer = pointerId
                         scene.setBoost(true)
                     }
+                    x >= screenWidth * 0.48f && x <= screenWidth * 0.72f &&
+                        y > screenHeight * 0.68f && vehicleTogglePointer == INVALID_POINTER -> {
+                        vehicleTogglePointer = pointerId
+                        scene.toggleVehicle()
+                    }
                 }
             }
 
@@ -80,11 +86,13 @@ class GameView(context: Context) : GLSurfaceView(context) {
                     boostPointer = INVALID_POINTER
                     scene.setBoost(false)
                 }
+                if (releasedId == vehicleTogglePointer) vehicleTogglePointer = INVALID_POINTER
             }
 
             MotionEvent.ACTION_CANCEL -> {
                 joystickPointer = INVALID_POINTER
                 boostPointer = INVALID_POINTER
+                vehicleTogglePointer = INVALID_POINTER
                 scene.setMovement(0f, 0f)
                 scene.setBoost(false)
             }
@@ -108,6 +116,7 @@ private class CityRenderer : GLSurfaceView.Renderer {
     @Volatile private var boost = false
 
     private val player = PlayerController()
+    private val vehicle = VehicleController()
     private var program = 0
     private var mvpHandle = 0
     private var positionHandle = 0
@@ -141,6 +150,16 @@ private class CityRenderer : GLSurfaceView.Renderer {
 
     fun setBoost(enabled: Boolean) {
         boost = enabled
+    }
+
+    fun toggleVehicle() {
+        if (vehicle.isOccupied) {
+            vehicle.exit()
+            player.setPosition(vehicle.x - kotlin.math.sin(Math.toRadians(vehicle.yawDegrees.toDouble())).toFloat() * 2.2f,
+                vehicle.z - kotlin.math.cos(Math.toRadians(vehicle.yawDegrees.toDouble())).toFloat() * 2.2f)
+        } else {
+            vehicle.enter(player.x, player.z, player.facingYawDegrees)
+        }
     }
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
@@ -222,11 +241,20 @@ private class CityRenderer : GLSurfaceView.Renderer {
                 .coerceIn(0f, GameConfig.MAX_FRAME_DELTA_SECONDS)
         lastFrameNanos = now
 
-        player.update(moveX, moveZ, deltaSeconds, boost)
+        if (vehicle.isOccupied) {
+            vehicle.update(moveX, moveZ, deltaSeconds, boost)
+        } else {
+            player.update(moveX, moveZ, deltaSeconds, boost)
+        }
+        val focusX = if (vehicle.isOccupied) vehicle.x else player.x
+        val focusZ = if (vehicle.isOccupied) vehicle.z else player.z
+        val yaw = if (vehicle.isOccupied) Math.toRadians(vehicle.yawDegrees.toDouble()) else 0.0
+        val cameraBackX = if (vehicle.isOccupied) -kotlin.math.sin(yaw).toFloat() * 11f else 7f
+        val cameraBackZ = if (vehicle.isOccupied) -kotlin.math.cos(yaw).toFloat() * 11f else 11f
         Matrix.setLookAtM(
             view, 0,
-            player.x + 7f, 8.5f, player.z + 11f,
-            player.x, 0f, player.z - 1f,
+            focusX + cameraBackX, 8.5f, focusZ + cameraBackZ,
+            focusX, 0.5f, focusZ,
             0f, 1f, 0f
         )
 
@@ -238,11 +266,50 @@ private class CityRenderer : GLSurfaceView.Renderer {
         // Stream a deterministic 5x5 neighborhood around the player.
         drawCityAroundPlayer()
 
-        // Procedurally animated humanoid player and parked vehicle placeholder.
-        drawPlayerCharacter()
-        drawCube(player.x + 2.1f, -0.12f, player.z - 1.5f, 1.8f, 0.65f, 1.0f, 0.72f, 0.12f, 0.08f)
+        // Keep the pedestrian visible on foot; render the drivable vehicle when occupied.
+        if (vehicle.isOccupied) {
+            drawVehicle()
+        } else {
+            drawPlayerCharacter()
+            drawVehicle()
+        }
 
         GLES20.glDisableVertexAttribArray(positionHandle)
+    }
+
+    private fun drawVehicle() {
+        val x = vehicle.x
+        val z = vehicle.z
+        val yaw = vehicle.yawDegrees
+        drawVehiclePart(x, 0.58f, z, 2.05f, 0.72f, 3.65f, yaw, 0.72f, 0.12f, 0.08f)
+        drawVehiclePart(x, 1.12f, z - 0.12f, 1.72f, 0.72f, 1.75f, yaw, 0.18f, 0.30f, 0.42f)
+        drawVehiclePart(x, 1.52f, z - 0.12f, 1.45f, 0.08f, 1.48f, yaw, 0.12f, 0.18f, 0.23f)
+        for (side in floatArrayOf(-1f, 1f)) {
+            drawVehiclePart(x + side * 1.0f, 0.38f, z - 1.15f, 0.32f, 0.62f, 0.72f,
+                yaw, 0.045f, 0.05f, 0.06f)
+            drawVehiclePart(x + side * 1.0f, 0.38f, z + 1.15f, 0.32f, 0.62f, 0.72f,
+                yaw, 0.045f, 0.05f, 0.06f)
+            drawVehiclePart(x + side * 0.72f, 0.72f, z - 1.83f, 0.35f, 0.22f, 0.08f,
+                yaw, 0.95f, 0.82f, 0.52f)
+            drawVehiclePart(x + side * 0.72f, 0.72f, z + 1.83f, 0.35f, 0.22f, 0.08f,
+                yaw, 0.72f, 0.04f, 0.035f)
+        }
+    }
+
+    private fun drawVehiclePart(
+        x: Float, y: Float, z: Float,
+        sx: Float, sy: Float, sz: Float, yaw: Float,
+        red: Float, green: Float, blue: Float
+    ) {
+        Matrix.setIdentityM(model, 0)
+        Matrix.translateM(model, 0, x, y, z)
+        Matrix.rotateM(model, 0, yaw, 0f, 1f, 0f)
+        Matrix.scaleM(model, 0, sx, sy, sz)
+        Matrix.multiplyMM(mvp, 0, view, 0, model, 0)
+        Matrix.multiplyMM(mvp, 0, projection, 0, mvp, 0)
+        GLES20.glUniformMatrix4fv(mvpHandle, 1, false, mvp, 0)
+        GLES20.glUniform4f(colorHandle, red, green, blue, 1f)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, 36)
     }
 
     /**
