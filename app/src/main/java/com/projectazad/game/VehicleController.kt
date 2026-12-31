@@ -21,6 +21,8 @@ internal class VehicleController {
         private set
     var isOccupied = false
         private set
+    var isBraking = false
+        private set
 
     fun enter(playerX: Float, playerZ: Float, playerYaw: Float) {
         if (isOccupied) return
@@ -28,11 +30,13 @@ internal class VehicleController {
         z = playerZ - 1.5f
         yawDegrees = playerYaw
         speed = 0f
+        isBraking = false
         isOccupied = true
     }
 
     fun exit() {
         speed = 0f
+        isBraking = false
         isOccupied = false
     }
 
@@ -40,11 +44,13 @@ internal class VehicleController {
         if (!isOccupied) return
         val dt = deltaSeconds.coerceIn(0f, GameConfig.MAX_FRAME_DELTA_SECONDS)
         if (health <= 0f) {
+            isBraking = abs(speed) > 0.05f
             speed = moveToward(speed, 0f, GameConfig.VEHICLE_BRAKING * dt)
             return
         }
         val steeringValue = steering.coerceIn(-1f, 1f)
         val throttle = throttleInput.coerceIn(-1f, 1f)
+        isBraking = abs(throttle) > 0.08f && speed * throttle < -0.5f
         val targetSpeed = if (boosted && throttle > 0f) {
             throttle * GameConfig.VEHICLE_BOOST_SPEED
         } else {
@@ -63,7 +69,8 @@ internal class VehicleController {
         }
 
         val speedFactor = (abs(speed) / GameConfig.VEHICLE_MAX_SPEED).coerceIn(0f, 1.35f)
-        yawDegrees += steeringValue * GameConfig.VEHICLE_STEER_RATE * speedFactor *
+        val steeringAuthority = if (abs(speed) < 0.65f) 0f else speedFactor.coerceAtLeast(0.12f)
+        yawDegrees += steeringValue * GameConfig.VEHICLE_STEER_RATE * steeringAuthority *
             if (speed >= 0f) dt else -dt
 
         val yaw = Math.toRadians(yawDegrees.toDouble())
@@ -82,6 +89,7 @@ internal class VehicleController {
 
     fun restore(newX: Float, newZ: Float, yaw: Float, newSpeed: Float, newHealth: Float, occupied: Boolean) {
         x = newX; z = newZ; yawDegrees = yaw; speed = newSpeed; health = newHealth.coerceIn(0f, 100f); isOccupied = occupied
+        isBraking = false
     }
 
     fun repair() {
