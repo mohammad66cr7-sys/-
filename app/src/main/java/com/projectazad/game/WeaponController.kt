@@ -38,6 +38,14 @@ internal class WeaponController {
         }
     }
 
+    fun restore(savedAmmo: Int, reloading: Boolean, savedFireTimer: Float = 0f, savedReloadTimer: Float = 0f) {
+        ammo = savedAmmo.coerceIn(0, GameConfig.WEAPON_MAGAZINE_SIZE)
+        isReloading = reloading
+        fireTimer = savedFireTimer.coerceAtLeast(0f)
+        reloadTimer = if (reloading) savedReloadTimer.coerceAtLeast(0f) else 0f
+        if (isReloading && reloadTimer <= 0f) reloadTimer = GameConfig.WEAPON_RELOAD_SECONDS
+    }
+
     fun reload() {
         if (!isReloading && ammo < GameConfig.WEAPON_MAGAZINE_SIZE) {
             isReloading = true
