@@ -42,10 +42,10 @@ internal class PlayerController {
 
         if (isMoving) {
             val speed = if (isBoosting) GameConfig.BOOST_SPEED else GameConfig.WALK_SPEED
-            x = (x + normalizedX * speed * dt)
-                .coerceIn(GameConfig.PLAYER_MIN_X, GameConfig.PLAYER_MAX_X)
-            z = (z + normalizedZ * speed * dt)
-                .coerceIn(GameConfig.PLAYER_MIN_Z, GameConfig.PLAYER_MAX_Z)
+            // The streamed city has no outer wall: coordinates remain continuous
+            // while the renderer swaps nearby procedural blocks around the player.
+            x += normalizedX * speed * dt
+            z += normalizedZ * speed * dt
 
             facingYawDegrees = Math.toDegrees(
                 atan2(normalizedX.toDouble(), normalizedZ.toDouble())
