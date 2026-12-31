@@ -292,3 +292,13 @@ This is the foundation prototype, not yet a complete open-world game.
 - Fixed a directional mismatch where the player could move forward while the face/weapon pointed backward.
 - The player, camera, and weapon now share the same local forward axis convention.
 - No intermediate APK or tests were run.
+
+
+## Stage 34 — city facade orientation and collision consistency
+
+- Unified rendered building dimensions with the deterministic CityLayout footprint, removing duplicated width, depth, and height calculations.
+- Corrected each building's street-facing facade to point toward its own nearest cross street. Facades no longer choose their front based on whether the world-space Z coordinate happens to be positive or negative.
+- Added restrained architectural variation with shallow balconies and exterior air-conditioning units on selected building variants.
+- Expanded building collision bounds to include the visible base and parapet overhang, reducing edge clipping for the player and follow camera.
+- Preserved the existing streamed grid, traffic, pedestrians, missions, combat, vehicle, and touch controls.
+- This remains procedural low-poly architecture; it is not photorealistic authored environment art. No tests were run and no APK was built in this intermediate stage, as requested.
