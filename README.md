@@ -25,6 +25,17 @@ An engine-free native Android open-world game project written in Kotlin and rend
 - Added separate walking/running animation cadence and movement thresholds.
 - Kept the original touch controls, city blockout, vehicle placeholder, camera, and frame-rate independent movement.
 
+## Stage 3 — streamed open-world city
+
+- Replaced the small bounded test area with a continuous coordinate-based city.
+- Player movement is no longer clamped by the old prototype map boundaries.
+- The renderer streams a 5×5 neighborhood of city blocks around the player.
+- Added a repeatable road grid, intersections, sidewalks, and dashed lane markings.
+- Added four procedurally varied buildings per block, with different heights, palettes, roof trim, and facade windows.
+- City block appearance is deterministic from grid coordinates, so revisiting an area produces the same layout.
+- Increased camera draw distance to support the larger streamed neighborhood.
+- Previous character animation, touch joystick, boost, camera follow, and OpenGL ES renderer are retained.
+
 ## Development rule
 
 Each stage extends the existing code. Features from earlier stages must remain in place unless a deliberate replacement is needed and documented. Do not build an APK during intermediate stages.
