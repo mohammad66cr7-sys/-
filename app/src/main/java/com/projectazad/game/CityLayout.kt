@@ -39,9 +39,11 @@ internal object CityLayout {
             for (gz in gridZ - 1..gridZ + 1) {
                 for (lot in 0..3) {
                     val b = building(gx, gz, lot)
-                    if (y >= -0.55f && y <= b.height + clearance &&
-                        abs(x - b.centerX) < b.width * 0.5f + clearance &&
-                        abs(z - b.centerZ) < b.depth * 0.5f + clearance
+                    // Include the visible plinth/parapet overhang in the collision
+                    // footprint so the player and camera cannot clip its edges.
+                    if (y >= -0.55f && y <= b.height + 0.24f + clearance &&
+                        abs(x - b.centerX) < (b.width + 0.48f) * 0.5f + clearance &&
+                        abs(z - b.centerZ) < (b.depth + 0.48f) * 0.5f + clearance
                     ) return true
                 }
             }
