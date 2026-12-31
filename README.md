@@ -214,3 +214,17 @@ This is the foundation prototype, not yet a complete open-world game.
 - Added cumulative story rewards: 500, 750, and 1,000 credits.
 - Preserved the existing streamed city, player controls, traffic, pedestrians, minimap, HUD, combat, day/night lighting, and save-position behavior.
 - Navigation is still lightweight local detour steering rather than a full A* road/building navigation mesh. Vehicle collision uses simplified 2D footprints and does not yet include detailed deformation, wheel physics, or a dedicated repair-station interaction.
+
+## Combined persistence, audio, and performance upgrade — Stages 26–28
+
+- Replaced position-only saves with a versioned gameplay snapshot stored locally in Android SharedPreferences.
+- Save data now includes player position, facing and health; ammunition/reload state; vehicle position, heading, speed, condition and occupied state; enemy positions, health, state and attack cooldown; story mission phase, baseline and cumulative credits; practice-target damage and hit statistics; and the current day/night clock.
+- Restore is dispatched onto the OpenGL render thread so gameplay controllers are restored together rather than partially updated from the Android UI thread.
+- Added locally synthesized PCM sound effects for firing and vehicle impacts, plus a looping procedural engine tone whose volume follows vehicle speed. No downloaded or copyrighted audio assets are required.
+- Audio playback is paused/resumed with the Android lifecycle and audio tracks are released when the activity is destroyed.
+- Added distance culling for far traffic cars and pedestrians so off-screen ambient agents do not issue unnecessary draw calls.
+- Reduced HUD snapshot construction to 20 updates per second while keeping simulation and rendering on the existing frame loop.
+- Removed repeated traffic-list searches from the traffic update loop.
+- Ambient traffic and pedestrian positions are treated as transient world activity and are not serialized; they continue as local ambient populations after loading.
+- Existing story, combat, vehicle, enemy, streamed city, lighting, camera, minimap, and touch systems are retained.
+- No tests were run and no APK was built in this intermediate bundle, as requested. A complete project test and the one final APK build remain reserved for the final stage.
