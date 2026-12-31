@@ -128,7 +128,9 @@ internal data class HudSnapshot(
     val inVehicle: Boolean, val vehicleSpeed: Float, val vehicleHealth: Float,
     val missionTitle: String, val missionObjective: String,
     val missionReward: Int, val missionComplete: Boolean,
-    val missionMarkerX: Float, val missionMarkerZ: Float
+    val missionMarkerX: Float, val missionMarkerZ: Float,
+    val worldX: Float = 0f, val worldZ: Float = 0f, val headingDegrees: Float = 0f,
+    val enemyPositions: List<Pair<Float, Float>> = emptyList()
 )
 
 private class CityRenderer : GLSurfaceView.Renderer {
@@ -172,8 +174,6 @@ private class CityRenderer : GLSurfaceView.Renderer {
         -0.5f,-0.5f,-0.5f,  0.5f,-0.5f,-0.5f,  0.5f,-0.5f, 0.5f,
         -0.5f,-0.5f,-0.5f,  0.5f,-0.5f, 0.5f, -0.5f,-0.5f, 0.5f
     )
-
-    internal fun hudSnapshot(): HudSnapshot = scene.hudSnapshot()
 
     fun setMovement(x: Float, z: Float) {
         moveX = x
@@ -298,7 +298,10 @@ private class CityRenderer : GLSurfaceView.Renderer {
             weapon.isReloading, enemies.enemies.count { !it.isDefeated }, enemies.defeatedCount,
             vehicle.isOccupied, vehicle.speed, vehicle.health,
             missionStatus.title, missionStatus.objective, missionStatus.reward,
-            missionStatus.completed, missionStatus.markerX, missionStatus.markerZ)
+            missionStatus.completed, missionStatus.markerX, missionStatus.markerZ,
+            focusPositionX(), focusPositionZ(),
+            if (vehicle.isOccupied) vehicle.yawDegrees else player.facingYawDegrees,
+            enemies.enemies.filter { !it.isDefeated }.map { it.x to it.z })
         val focusX = if (vehicle.isOccupied) vehicle.x else player.x
         val focusZ = if (vehicle.isOccupied) vehicle.z else player.z
         val yaw = if (vehicle.isOccupied) Math.toRadians(vehicle.yawDegrees.toDouble()) else 0.0
@@ -338,6 +341,9 @@ private class CityRenderer : GLSurfaceView.Renderer {
 
         GLES20.glDisableVertexAttribArray(positionHandle)
     }
+
+    private fun focusPositionX(): Float = if (vehicle.isOccupied) vehicle.x else player.x
+    private fun focusPositionZ(): Float = if (vehicle.isOccupied) vehicle.z else player.z
 
     private fun drawEnemies() {
         for (enemy in enemies.enemies) {
