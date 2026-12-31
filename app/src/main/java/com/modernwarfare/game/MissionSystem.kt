@@ -80,6 +80,20 @@ internal class MissionController(
         }
     }
 
+    fun restore(savedIndex: Int, savedStatus: String) {
+        activeIndex = savedIndex.coerceIn(0, objectives.lastIndex)
+        status = runCatching { MissionStatus.valueOf(savedStatus) }.getOrDefault(MissionStatus.ACTIVE)
+        if (status == MissionStatus.LOCKED) status = MissionStatus.ACTIVE
+        message = when (status) {
+            MissionStatus.COMPLETED -> "تمام اهداف ماموریت انجام شد"
+            MissionStatus.FAILED -> "ماموریت ناموفق بود"
+            else -> "بازی از محل ذخیره ادامه پیدا کرد"
+        }
+    }
+
+    fun saveIndex(): Int = if (status == MissionStatus.COMPLETED) objectives.lastIndex else activeIndex
+    fun saveStatus(): String = status.name
+
     fun fail(reason: String) {
         if (status == MissionStatus.ACTIVE) {
             status = MissionStatus.FAILED
