@@ -118,6 +118,19 @@ class GameView(context: Context) : GLSurfaceView(context) {
         queueEvent { scene.restorePosition(x, z) }
     }
 
+    internal fun setGamePaused(paused: Boolean) {
+        scene.setGamePaused(paused)
+        if (paused) {
+            scene.setMovement(0f, 0f)
+            scene.setBoost(false)
+            scene.setFire(false)
+            joystickPointer = INVALID_POINTER
+            boostPointer = INVALID_POINTER
+            firePointer = INVALID_POINTER
+            vehicleTogglePointer = INVALID_POINTER
+        }
+    }
+
     private fun applyDeadZone(value: Float): Float {
         val clamped = value.coerceIn(-1f, 1f)
         return if (kotlin.math.abs(clamped) < 0.08f) 0f else clamped
@@ -144,6 +157,7 @@ private class CityRenderer : GLSurfaceView.Renderer {
     @Volatile private var moveZ = 0f
     @Volatile private var boost = false
     @Volatile private var firing = false
+    @Volatile private var gamePaused = false
 
     private val player = PlayerController()
     private val vehicle = VehicleController()
@@ -182,8 +196,19 @@ private class CityRenderer : GLSurfaceView.Renderer {
     )
 
     fun setMovement(x: Float, z: Float) {
-        moveX = x
-        moveZ = z
+        moveX = if (gamePaused) 0f else x
+        moveZ = if (gamePaused) 0f else z
+    }
+
+    fun setGamePaused(paused: Boolean) {
+        gamePaused = paused
+        if (paused) {
+            moveX = 0f
+            moveZ = 0f
+            boost = false
+            firing = false
+            lastFrameNanos = 0L
+        }
     }
 
     fun restorePosition(x: Float, z: Float) {
@@ -283,14 +308,14 @@ private class CityRenderer : GLSurfaceView.Renderer {
     override fun onDrawFrame(gl: GL10?) {
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
         val now = System.nanoTime()
-        val deltaSeconds = if (lastFrameNanos == 0L) 0f else
+        val deltaSeconds = if (gamePaused || lastFrameNanos == 0L) 0f else
             ((now - lastFrameNanos) / 1_000_000_000f)
                 .coerceIn(0f, GameConfig.MAX_FRAME_DELTA_SECONDS)
         lastFrameNanos = now
 
-        if (vehicle.isOccupied) {
+        if (!gamePaused && vehicle.isOccupied) {
             vehicle.update(moveX, moveZ, deltaSeconds, boost)
-        } else {
+        } else if (!gamePaused) {
             player.update(moveX, moveZ, deltaSeconds, boost)
             if (firing && weapon.tryFire(deltaSeconds)) {
                 combat.fire(player.x, player.z, player.facingYawDegrees, weapon.range)
@@ -299,7 +324,7 @@ private class CityRenderer : GLSurfaceView.Renderer {
                 weapon.update(deltaSeconds)
             }
         }
-        if (!vehicle.isOccupied) enemies.update(player.x, player.z, deltaSeconds)
+        if (!gamePaused && !vehicle.isOccupied) enemies.update(player.x, player.z, deltaSeconds)
         val missionStatus = mission.update(
             if (vehicle.isOccupied) vehicle.x else player.x,
             if (vehicle.isOccupied) vehicle.z else player.z,
@@ -458,8 +483,8 @@ private class CityRenderer : GLSurfaceView.Renderer {
      */
     private fun drawCityAroundPlayer() {
         val blockSize = GameConfig.CITY_BLOCK_SIZE
-        val centerX = floor(player.x / blockSize).toInt()
-        val centerZ = floor(player.z / blockSize).toInt()
+        val centerX = floor(focusPositionX() / blockSize).toInt()
+        val centerZ = floor(focusPositionZ() / blockSize).toInt()
 
         for (gridX in centerX - GameConfig.CITY_STREAM_RADIUS..centerX + GameConfig.CITY_STREAM_RADIUS) {
             for (gridZ in centerZ - GameConfig.CITY_STREAM_RADIUS..centerZ + GameConfig.CITY_STREAM_RADIUS) {
