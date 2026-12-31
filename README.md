@@ -130,3 +130,11 @@ This is the foundation prototype, not yet a complete open-world game.
 - Kept the save feature explicitly position-only; it does not claim to persist mission, combat, enemy, or vehicle state.
 - Reviewed the Android entry point, renderer, HUD, controllers, manifest, and Gradle configuration for API consistency.
 - No APK was built in this stage. A real Android Gradle build and device playtest remain necessary before release.
+
+## Visual materials and rounded character details
+
+- Added a locally generated OpenGL ES texture atlas for asphalt, concrete, plaster, glass, fabric, and painted metal; no remote asset download is required.
+- Added UV coordinates to the shared cube mesh and material selection for roads, sidewalks, building facades, windows, characters, and vehicles.
+- Replaced the player, enemy, and practice-target cube heads with rounded UV sphere meshes.
+- Retained the engine-free Kotlin/OpenGL ES 2.0 renderer and all existing gameplay systems.
+- This is a visual upgrade to the prototype blockout, not photorealistic production art: most body, vehicle, and building silhouettes still use primitive geometry and need dedicated detailed meshes and authored texture assets for a genuinely realistic finish.
