@@ -202,3 +202,15 @@ This is the foundation prototype, not yet a complete open-world game.
 - Added live traffic and pedestrian population counts to the HUD.
 - Existing mission, combat, enemy, minimap, day/night, lighting, camera, and save-position systems remain in place.
 - Traffic and pedestrians currently use lightweight lane/sidewalk movement. They do not yet have full pathfinding, traffic signals, collision avoidance, crossing rules, or complex social behavior.
+
+
+## Combined AI, vehicle damage, and story upgrade — Stages 23–25
+
+- Expanded enemy pursuit with obstacle-aware steering: enemies test the direct chase step and attempt left/right detours when a generated building blocks the route.
+- Added shared procedural building bounds for enemy navigation and vehicle collision checks.
+- Added vehicle impact response against generated building footprints, nearby traffic cars, and pedestrians. Impacts restore the previous vehicle position, reduce condition, and apply a speed recoil.
+- A vehicle at zero condition can no longer accelerate; damaged vehicles show a simple smoke cue. The existing repair hook restores condition and resets speed.
+- Expanded the story from the original First Contact mission into three linked objectives: First Contact (contact, hostile clear, extraction), City Patrol (reach the district and clear a hostile), and Final Escape (reach the safehouse).
+- Added cumulative story rewards: 500, 750, and 1,000 credits.
+- Preserved the existing streamed city, player controls, traffic, pedestrians, minimap, HUD, combat, day/night lighting, and save-position behavior.
+- Navigation is still lightweight local detour steering rather than a full A* road/building navigation mesh. Vehicle collision uses simplified 2D footprints and does not yet include detailed deformation, wheel physics, or a dedicated repair-station interaction.
