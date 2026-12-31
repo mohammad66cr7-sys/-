@@ -31,13 +31,13 @@ internal class DestructionSystem(private val maxDebris: Int = 96) {
         if (target.health == 0f) target.destroyed = true
         return true
     }
-    fun explosion(x: Float, y: Float, z: Float, radius: Float, damage: Float): Int {
-        if (radius <= 0f || damage <= 0f) return 0
+    fun explosion(x: Float, y: Float, z: Float, radius: Float, damageAmount: Float): Int {
+        if (radius <= 0f || damageAmount <= 0f) return 0
         var hit = 0
         targets.values.toList().forEach { t ->
             val dx=t.x-x; val dy=t.y-y; val dz=t.z-z
             val distance=sqrt(dx*dx+dy*dy+dz*dz)
-            if (distance < radius && damage(t.id, damage*(1f-distance/radius), x,y,z)) hit++
+            if (distance < radius && damage(t.id, damageAmount*(1f-distance/radius), x,y,z)) hit++
         }
         return hit
     }
