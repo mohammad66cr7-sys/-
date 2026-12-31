@@ -20,6 +20,7 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
     private val camera = Camera3D()
     private val player = PlayerController()
     private val animation = CharacterAnimationController()
+    private val destruction = DestructionSystem.forCity()
     private var lastFrameNanos = 0L
     private val model = FloatArray(16)
     private val mvp = FloatArray(16)
@@ -48,6 +49,7 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
         val dt = if (lastFrameNanos == 0L) 0f else (now - lastFrameNanos) / 1_000_000_000f
         lastFrameNanos = now
         player.update(dt, camera)
+        destruction.update(dt)
         animation.update(dt, player.movementAmount)
         if (player.movementAmount > 0.12f) {
             footstepTimer -= dt
@@ -69,6 +71,9 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
     fun playReloadSound() { audio.play("reload") }
     fun playDryFireSound() { audio.play("dry_fire") }
     fun releaseAudio() { audio.release() }
+    fun damageBuilding(index: Int, amount: Float, x: Float, y: Float, z: Float): Boolean = destruction.damage("building_" + index, amount, x, y, z)
+    fun damageWindow(buildingIndex: Int, floor: Int, column: Int, amount: Float, x: Float, y: Float, z: Float): Boolean = destruction.damage("window_" + buildingIndex + "_" + floor + "_" + column, amount, x, y, z)
+    fun triggerExplosion(x: Float, y: Float, z: Float, radius: Float, damage: Float): Int = destruction.explosion(x, y, z, radius, damage)
 
     private fun drawDistrict() {
         // Continuous ground plane beneath the complete first district.
@@ -92,11 +97,15 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
         }
 
         // Planned footprints are separated from road corridors by CityLayout validation.
-        for (building in CityLayout.buildings) {
-            building(
-                building.x, building.width, building.z, building.depth,
-                building.height, building.floors.toFloat(), building.style
-            )
+        for ((index, building) in CityLayout.buildings.withIndex()) {
+            if (!destruction.isDestroyed("building_" + index)) {
+                building(building.x, building.width, building.z, building.depth,
+                    building.height, building.floors.toFloat(), building.style, index)
+            }
+        }
+        for (piece in destruction.debrisSnapshot()) {
+            box(piece.x, piece.y, piece.z, piece.size, piece.size, piece.size,
+                floatArrayOf(0.39f, 0.34f, 0.28f, 1f))
         }
 
         // Small debris masses are temporary scale markers, not final props.
@@ -104,7 +113,7 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
         box(4.0f, 0.20f, 1f, 0.72f, 0.40f, 0.56f, floatArrayOf(0.29f, 0.30f, 0.29f, 1f))
     }
 
-    private fun building(x: Float, width: Float, z: Float, depth: Float, height: Float, floors: Float, seed: Int) {
+    private fun building(x: Float, width: Float, z: Float, depth: Float, height: Float, floors: Float, seed: Int, buildingIndex: Int) {
         val palettes = arrayOf(
             floatArrayOf(0.34f, 0.36f, 0.36f, 1f),
             floatArrayOf(0.39f, 0.37f, 0.33f, 1f),
@@ -123,7 +132,9 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
                 } else {
                     floatArrayOf(0.22f, 0.28f, 0.30f, 1f)
                 }
-                box(windowX, y, z + depth * 0.501f, width * 0.16f, 0.72f, 0.035f, glass)
+                if (!destruction.isDestroyed("window_" + buildingIndex + "_" + floor + "_" + column)) {
+                    box(windowX, y, z + depth * 0.501f, width * 0.16f, 0.72f, 0.035f, glass)
+                }
                 box(windowX, y - 0.40f, z + depth * 0.512f, width * 0.19f, 0.07f, 0.08f, floatArrayOf(0.22f, 0.23f, 0.22f, 1f))
                 // Rear-facing windows prevent the blocks from being blank from the opposite direction.
                 box(windowX, y, z - depth * 0.501f, width * 0.16f, 0.72f, 0.035f, glass)
