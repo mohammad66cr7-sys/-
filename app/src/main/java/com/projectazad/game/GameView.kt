@@ -257,7 +257,7 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
         return listOf("AZAD1", worldTimeSeconds, player.x, player.z, player.facingYawDegrees,
             enemies.playerHealth, weapon.ammo, weapon.isReloading,
             vehicle.x, vehicle.z, vehicle.yawDegrees, vehicle.speed, vehicle.health, vehicle.isOccupied,
-            mission.saveToken().replace('|', '~'), enemyData).joinToString("~")
+            mission.saveToken(), enemyData).joinToString("~")
     }
 
     fun restoreGameToken(token: String) {
@@ -272,7 +272,7 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
         weapon.restore(intAt(6, GameConfig.WEAPON_MAGAZINE_SIZE), boolAt(7, false))
         vehicle.restore(floatAt(8, 2.1f), floatAt(9, GameConfig.START_PLAYER_Z - 1.5f),
             floatAt(10, 0f), floatAt(11, 0f), floatAt(12, 100f), boolAt(13, false))
-        mission.restoreToken(p[14].replace('~', '|'))
+        mission.restoreToken(p[14])
         val restoredEnemies = p[15].split(';').mapNotNull { entry ->
             val values = entry.split(',')
             if (values.size < 6) null else {
