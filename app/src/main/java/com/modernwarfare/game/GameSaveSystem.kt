@@ -46,7 +46,7 @@ internal class GameSaveStore(context: Context) {
         false
     }
 
-    fun load(): GameSaveData? = try {
+    fun load(): GameSaveData? {\n        return try {
         val raw = preferences.getString(KEY_SAVE, null) ?: return null
         val json = JSONObject(raw)
         if (json.optInt("schema", -1) != SCHEMA) return null
