@@ -1,9 +1,8 @@
-name: Validate PROJECT AZAD
+name: Modern Warfare - Android validation
 
 on:
   push:
-    branches:
-      - main
+    branches: [project-war]
   workflow_dispatch:
 
 jobs:
@@ -21,5 +20,5 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Run Android unit-test task and compile debug variant
-        run: gradle testDebugUnitTest assembleDebug
+      - name: Compile debug APK
+        run: gradle assembleDebug

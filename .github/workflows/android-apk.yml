@@ -1,7 +1,6 @@
-name: Build PROJECT AZAD APK
+name: Build Modern Warfare APK
 
 on:
-  # APK creation is manual-only after the one final release build.
   workflow_dispatch:
 
 jobs:
@@ -19,35 +18,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build release APK
-        run: gradle assembleRelease
-      - name: Sign release APK for installation
-        shell: bash
-        run: |
-          set -euo pipefail
-          UNSIGNED="app/build/outputs/apk/release/app-release-unsigned.apk"
-          SIGNED="app/build/outputs/apk/release/project-azad-release.apk"
-          KEYSTORE="$RUNNER_TEMP/project-azad-release.jks"
-          KEY_PASSWORD="azad-temporary-release-key-2026"
-          keytool -genkeypair -noprompt \
-            -keystore "$KEYSTORE" \
-            -storepass "$KEY_PASSWORD" \
-            -keypass "$KEY_PASSWORD" \
-            -alias projectazad \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=PROJECT AZAD, OU=Android, O=PROJECT AZAD, C=AZ"
-          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          test -n "$APKSIGNER"
-          "$APKSIGNER" sign \
-            --ks "$KEYSTORE" \
-            --ks-key-alias projectazad \
-            --ks-pass "pass:$KEY_PASSWORD" \
-            --key-pass "pass:$KEY_PASSWORD" \
-            --out "$SIGNED" "$UNSIGNED"
-          "$APKSIGNER" verify --verbose "$SIGNED"
-      - name: Upload installable APK
+      - name: Build debug APK
+        run: gradle assembleDebug
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: project-azad-final-signed-apk
-          path: app/build/outputs/apk/release/project-azad-release.apk
+          name: modern-warfare-android-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
