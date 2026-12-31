@@ -181,3 +181,13 @@ This is the foundation prototype, not yet a complete open-world game.
 - Pauses the world clock while the in-game pause menu is active.
 - Preserved the existing street fixtures, procedural materials, streamed city, and gameplay systems.
 - This is an atmospheric lighting cycle; lamp-based local light pools, cast shadows, and emissive window lighting remain future improvements.
+
+
+## Combined visual upgrade — Stages 17–19
+
+- Added four localized warm point-light contributions around the player's current streamed city block; their contribution fades in as the world becomes darker.
+- Added flattened dark contact-shadow shapes beneath the active character or vehicle to improve grounding (these are approximations, not full cast shadows).
+- Added vehicle grille, bumpers, side mirrors, and extra body trim.
+- Added vertical stone corner detailing to generated building facades.
+- Preserved the dynamic day/night cycle, directional shading, procedural city, and existing gameplay features.
+- This bundle improves atmosphere and silhouette detail but does not yet provide physically accurate global illumination, shadow mapping, or photorealistic authored models.
