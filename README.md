@@ -163,3 +163,11 @@ This is the foundation prototype, not yet a complete open-world game.
 - Applied the model transform to normals so the light responds to the orientation of buildings, roads, vehicles, and character meshes.
 - Preserved the procedural material atlas and previous gameplay systems.
 - This is basic real-time diffuse shading, not shadow mapping, physically based rendering, or photorealistic lighting. Cast shadows and advanced material response remain future improvements.
+
+## Stage 15 — procedural street furniture
+
+- Added repeatable low-poly street lamps at the sidewalk corners of streamed city blocks.
+- Each fixture includes a metal post, base, outreach arm, lamp housing, and warm-colored lamp panel.
+- Lamp placement follows the procedural block grid and remains consistent as nearby city blocks stream in and out.
+- Preserved the existing roads, building details, vehicle, character, and gameplay systems.
+- The lamp panels are visual fixtures; dynamic nighttime illumination and cast light pools are not implemented in this stage.
