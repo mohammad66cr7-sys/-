@@ -108,7 +108,11 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
             -cos(yawRadians) * cos(pitchRadians)
         )
         val origin = CombatVec3(player.x, 1.58f, player.z)
-        val result = combat.fire(CombatRay(origin, direction), combatTargets)
+        val ray = CombatRay(origin, direction)
+        val worldOccluder = CombatOccluder { shot, range ->
+            CollisionWorld.rayBlockingDistance(shot, range)
+        }
+        val result = combat.fire(ray, combatTargets, listOf(worldOccluder))
         when (result) {
             is CombatResult.Rejected -> {
                 if (result.event == WeaponEvent.DryFire) {
@@ -155,8 +159,9 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
             ))
         )
         spawnData.forEach { (id, position, patrol) ->
-            val navigation = EnemyNavigation { _, destination ->
-                destination.x in -48f..48f && destination.z in -48f..48f
+            val navigation = EnemyNavigation { from, destination ->
+                destination.x in -47f..47f && destination.z in -47f..47f &&
+                    !CollisionWorld.segmentBlocked(from.x, from.z, destination.x, destination.z, 0.42f)
             }
             val ai = EnemyAiController(id, patrol, emptyList(), navigation)
             val target = CombatTarget(id, position + CombatVec3(0f, 0.9f, 0f), 0.48f, 100f, armor = 8f)
@@ -184,7 +189,12 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
                     alive = enemy.target.isAlive
                 )
             )
-            decision.movementTarget?.let { enemy.ai.advanceToward(it, dt) }
+            decision.movementTarget?.let { target ->
+                enemy.ai.advanceToward(target, dt, resolveMovement = { from, dx, dz ->
+                    val moved = CollisionWorld.moveActor(from.x, from.z, dx, dz, 0.42f)
+                    CombatVec3(moved.x, from.y, moved.z)
+                })
+            }
             enemy.target.moveTo(enemy.ai.position + CombatVec3(0f, 0.9f, 0f))
             if (decision.shouldFire && enemy.attackCooldown <= 0f) {
                 val applied = interactions.damagePlayer(7)
@@ -201,16 +211,7 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
     }
 
     private fun hasLineOfSight(from: CombatVec3, to: CombatVec3): Boolean {
-        for (step in 1..24) {
-            val t = step / 25f
-            val x = from.x + (to.x - from.x) * t
-            val z = from.z + (to.z - from.z) * t
-            if (CityLayout.buildings.any { building ->
-                    x > building.x - building.width * 0.5f && x < building.x + building.width * 0.5f &&
-                    z > building.z - building.depth * 0.5f && z < building.z + building.depth * 0.5f
-                }) return false
-        }
-        return true
+        return !CollisionWorld.segmentBlocked(from.x, from.z, to.x, to.z, 0.12f)
     }
 
     private fun drawEnemies() {
