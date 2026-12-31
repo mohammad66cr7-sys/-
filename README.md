@@ -284,3 +284,11 @@ This is the foundation prototype, not yet a complete open-world game.
 - Kept collision footprint orientation synchronized with vehicle heading.
 - This stage fixes a concrete visual/logic mismatch in which vehicle details could appear detached or the car could travel with its rear facing forward.
 - No APK or intermediate test run was produced. Final validation remains reserved for the final release stage.
+
+
+## Stage 33 — player facing and camera alignment
+
+- Corrected the player face and sidearm orientation to match the forward direction used by movement and the third-person camera.
+- Fixed a directional mismatch where the player could move forward while the face/weapon pointed backward.
+- The player, camera, and weapon now share the same local forward axis convention.
+- No intermediate APK or tests were run.
