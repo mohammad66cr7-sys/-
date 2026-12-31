@@ -1029,7 +1029,10 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
             drawVehicleLocalRoundedPart(x, z, side * 1.0f, -1.15f, 0.38f, 0.32f, 0.62f, 0.72f, yaw, 0.045f, 0.05f, 0.06f)
             drawVehicleLocalRoundedPart(x, z, side * 1.0f, 1.15f, 0.38f, 0.32f, 0.62f, 0.72f, yaw, 0.045f, 0.05f, 0.06f)
             drawVehicleLocalPart(x, z, side * 0.72f, 1.83f, 0.72f, 0.35f, 0.22f, 0.08f, yaw, 0.95f, 0.82f, 0.52f)
-            drawVehicleLocalPart(x, z, side * 0.72f, -1.83f, 0.72f, 0.35f, 0.22f, 0.08f, yaw, 0.72f, 0.04f, 0.035f)
+            drawVehicleLocalPart(x, z, side * 0.72f, -1.83f, 0.72f, 0.35f, 0.22f, 0.08f, yaw,
+                if (vehicle.isBraking) 1.0f else 0.72f,
+                if (vehicle.isBraking) 0.025f else 0.04f,
+                if (vehicle.isBraking) 0.018f else 0.035f)
         }
         // Animated wheel spokes make wheel rotation readable while driving.
         val wheelSpin = vehicle.speed * 115f
@@ -1332,6 +1335,19 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
                         0.13f, 0.025f, 3.0f, 0.82f, 0.78f, 0.58f, 1)
                     drawCube(originX + offset, -0.455f, originZ,
                         3.0f, 0.025f, 0.13f, 0.82f, 0.78f, 0.58f, 1)
+                }
+
+                // Mark the active district's central junction with compact zebra crossings.
+                if (gridX == centerX && gridZ == centerZ) {
+                    for (stripe in -2..2) {
+                        val stripeOffset = stripe * 0.62f
+                        for (side in floatArrayOf(-1f, 1f)) {
+                            drawCube(originX + stripeOffset, -0.455f, originZ + side * 4.0f,
+                                0.34f, 0.026f, 1.55f, 0.86f, 0.84f, 0.72f, 1)
+                            drawCube(originX + side * 4.0f, -0.455f, originZ + stripeOffset,
+                                1.55f, 0.026f, 0.34f, 0.86f, 0.84f, 0.72f, 1)
+                        }
+                    }
                 }
 
                 // Sidewalk street lamps, repeated with each streamed block.
