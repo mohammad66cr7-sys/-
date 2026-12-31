@@ -308,11 +308,21 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
 
     fun toggleVehicle() {
         if (vehicle.isOccupied) {
+            val yaw = Math.toRadians(vehicle.yawDegrees.toDouble())
+            val sideX = kotlin.math.cos(yaw).toFloat()
+            val sideZ = -kotlin.math.sin(yaw).toFloat()
+            val candidates = arrayOf(
+                floatArrayOf(vehicle.x + sideX * 1.8f, vehicle.z + sideZ * 1.8f),
+                floatArrayOf(vehicle.x - sideX * 1.8f, vehicle.z - sideZ * 1.8f),
+                floatArrayOf(vehicle.x - kotlin.math.sin(yaw).toFloat() * 2.5f,
+                    vehicle.z - kotlin.math.cos(yaw).toFloat() * 2.5f)
+            )
+            val exitPoint = candidates.firstOrNull { !isPlayerBlocked(it[0], it[1]) }
             vehicle.exit()
-            player.setPosition(vehicle.x - kotlin.math.sin(Math.toRadians(vehicle.yawDegrees.toDouble())).toFloat() * 2.2f,
-                vehicle.z - kotlin.math.cos(Math.toRadians(vehicle.yawDegrees.toDouble())).toFloat() * 2.2f)
+            if (exitPoint != null) player.setPosition(exitPoint[0], exitPoint[1])
         } else {
             vehicle.enter(player.x, player.z, player.facingYawDegrees)
+            if (isVehicleBlocked(vehicle.x, vehicle.z)) vehicle.exit()
         }
     }
 
@@ -832,16 +842,25 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
 
     /** Vehicle collisions with buildings, traffic and pedestrians apply condition damage. */
     private fun isVehicleBlocked(worldX: Float, worldZ: Float): Boolean {
-        if (isBuildingAt(worldX, worldZ)) return true
+        // Check the vehicle footprint as well as its center; this prevents the
+        // long body from clipping through a wall while its center is still clear.
+        val samples = arrayOf(
+            floatArrayOf(0f, 0f), floatArrayOf(-0.92f, -1.58f),
+            floatArrayOf(0.92f, -1.58f), floatArrayOf(-0.92f, 1.58f),
+            floatArrayOf(0.92f, 1.58f)
+        )
+        for (sample in samples) {
+            if (isBuildingAt(worldX + sample[0], worldZ + sample[1])) return true
+        }
         for (car in traffic.cars) {
             val dx = worldX - car.x
             val dz = worldZ - car.z
-            if (dx * dx + dz * dz < 5.0f) return true
+            if (dx * dx + dz * dz < 8.0f) return true
         }
         for (person in pedestrians.people) {
             val dx = worldX - person.x
             val dz = worldZ - person.z
-            if (dx * dx + dz * dz < 2.0f) return true
+            if (dx * dx + dz * dz < 4.0f) return true
         }
         return false
     }
@@ -901,17 +920,34 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
 
     private fun drawWeapon() {
         val yaw = player.facingYawDegrees
-        // Distinct sidearm silhouette: slide, barrel, muzzle, rear sight and grip.
-        drawCharacterPart(0.42f, 1.22f, -0.34f, 0.15f, 0.13f, 0.42f,
-            0f, yaw, 0f, 0.105f, 0.115f, 0.13f)
-        drawCharacterPart(0.42f, 1.16f, -0.28f, 0.105f, 0.20f, 0.16f,
-            -8f, yaw, 0f, 0.075f, 0.082f, 0.09f)
-        drawCharacterPart(0.42f, 1.23f, -0.58f, 0.075f, 0.075f, 0.16f,
-            0f, yaw, 0f, 0.045f, 0.048f, 0.052f)
-        drawCharacterPart(0.42f, 1.31f, -0.34f, 0.07f, 0.035f, 0.12f,
-            0f, yaw, 0f, 0.035f, 0.038f, 0.04f)
-        drawCharacterPart(0.42f, 1.10f, -0.27f, 0.12f, 0.23f, 0.14f,
-            -18f, yaw, 0f, 0.075f, 0.065f, 0.055f)
+        // Rigid firearm components use box geometry, not the soft body mesh.
+        drawWeaponPart(0.42f, 1.22f, -0.34f, 0.15f, 0.13f, 0.42f, yaw, 0.105f, 0.115f, 0.13f)
+        drawWeaponPart(0.42f, 1.16f, -0.28f, 0.105f, 0.20f, 0.16f, yaw, 0.075f, 0.082f, 0.09f)
+        drawWeaponPart(0.42f, 1.23f, -0.58f, 0.075f, 0.075f, 0.16f, yaw, 0.045f, 0.048f, 0.052f)
+        drawWeaponPart(0.42f, 1.31f, -0.34f, 0.07f, 0.035f, 0.12f, yaw, 0.035f, 0.038f, 0.04f)
+        drawWeaponPart(0.42f, 1.10f, -0.27f, 0.12f, 0.23f, 0.14f, yaw, 0.075f, 0.065f, 0.055f)
+    }
+
+    private fun drawWeaponPart(localX: Float, localY: Float, localZ: Float,
+        sx: Float, sy: Float, sz: Float, yaw: Float, red: Float, green: Float, blue: Float) {
+        Matrix.setIdentityM(model, 0)
+        Matrix.translateM(model, 0, player.x, 0f, player.z)
+        Matrix.rotateM(model, 0, yaw, 0f, 1f, 0f)
+        Matrix.translateM(model, 0, localX, localY, localZ)
+        Matrix.scaleM(model, 0, sx, sy, sz)
+        setMaterial(5)
+        Matrix.multiplyMM(mvp, 0, view, 0, model, 0)
+        Matrix.multiplyMM(mvp, 0, projection, 0, mvp, 0)
+        GLES20.glUniformMatrix4fv(mvpHandle, 1, false, mvp, 0)
+        GLES20.glUniformMatrix4fv(modelHandle, 1, false, model, 0)
+        GLES20.glUniform4f(colorHandle, red, green, blue, 1f)
+        vertices.position(0)
+        GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 8 * Float.SIZE_BYTES, vertices)
+        vertices.position(3)
+        GLES20.glVertexAttribPointer(uvHandle, 2, GLES20.GL_FLOAT, false, 8 * Float.SIZE_BYTES, vertices)
+        vertices.position(5)
+        GLES20.glVertexAttribPointer(normalHandle, 3, GLES20.GL_FLOAT, false, 8 * Float.SIZE_BYTES, vertices)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, 36)
     }
 
     private fun drawVehicle() {
