@@ -1216,27 +1216,55 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
         val yaw = player.facingYawDegrees
         val swing = player.legSwing
         val bob = player.bodyBob
+        val torsoY = 1.12f + bob
 
-        drawCharacterPart(0f, 1.08f + bob, 0f, 0.62f, 0.82f, 0.34f,
-            0f, yaw, 0f, 0.12f, 0.30f, 0.78f)
-        drawSphere(player.x, 1.72f + bob, player.z, 0.21f, 0.22f, 0.21f,
-            0.88f, 0.69f, 0.52f, 4)
+        // Layered clothing and anatomy: pelvis, tapered-looking chest, neck and shoulders.
+        drawCharacterPart(0f, 0.88f + bob, 0.015f, 0.43f, 0.34f, 0.27f,
+            0f, yaw, 0f, 0.08f, 0.12f, 0.24f)
+        drawCharacterPart(0f, torsoY, 0f, 0.55f, 0.72f, 0.31f,
+            0f, yaw, 0f, 0.10f, 0.27f, 0.68f)
+        drawCharacterPart(0f, 1.48f + bob, 0f, 0.59f, 0.22f, 0.32f,
+            0f, yaw, 0f, 0.10f, 0.27f, 0.68f)
+        drawCharacterPart(0f, 1.55f + bob, 0f, 0.16f, 0.20f, 0.16f,
+            0f, yaw, 0f, 0.72f, 0.48f, 0.34f)
 
-        // Upper arms.
-        drawCharacterPart(-0.43f, 1.28f + bob, 0f, 0.22f, 0.62f, 0.24f,
-            swing, yaw, 0f, 0.10f, 0.25f, 0.72f)
-        drawCharacterPart(0.43f, 1.28f + bob, 0f, 0.22f, 0.62f, 0.24f,
-            -swing, yaw, 0f, 0.10f, 0.25f, 0.72f)
+        // Head, ears, hair, nose and eyes face the character's forward (-Z) direction.
+        drawCharacterPart(0f, 1.76f + bob, 0f, 0.31f, 0.37f, 0.29f,
+            0f, yaw, 0f, 0.78f, 0.57f, 0.42f)
+        drawCharacterPart(0f, 1.94f + bob, 0.018f, 0.33f, 0.15f, 0.30f,
+            0f, yaw, 0f, 0.12f, 0.075f, 0.045f)
+        drawCharacterPart(-0.17f, 1.77f + bob, 0f, 0.065f, 0.12f, 0.09f,
+            0f, yaw, 0f, 0.70f, 0.48f, 0.36f)
+        drawCharacterPart(0.17f, 1.77f + bob, 0f, 0.065f, 0.12f, 0.09f,
+            0f, yaw, 0f, 0.70f, 0.48f, 0.36f)
+        drawCharacterPart(-0.075f, 1.81f + bob, -0.137f, 0.045f, 0.035f, 0.025f,
+            0f, yaw, 0f, 0.035f, 0.028f, 0.022f)
+        drawCharacterPart(0.075f, 1.81f + bob, -0.137f, 0.045f, 0.035f, 0.025f,
+            0f, yaw, 0f, 0.035f, 0.028f, 0.022f)
+        drawCharacterPart(0f, 1.74f + bob, -0.15f, 0.055f, 0.075f, 0.055f,
+            0f, yaw, 0f, 0.72f, 0.49f, 0.36f)
 
-        // Legs and dark shoes.
-        drawCharacterPart(-0.17f, 0.53f, 0f, 0.25f, 0.72f, 0.28f,
-            -swing, yaw, 0f, 0.10f, 0.12f, 0.18f)
-        drawCharacterPart(0.17f, 0.53f, 0f, 0.25f, 0.72f, 0.28f,
-            swing, yaw, 0f, 0.10f, 0.12f, 0.18f)
-        drawCharacterPart(-0.17f, 0.12f, 0.10f, 0.29f, 0.18f, 0.42f,
-            0f, yaw, 0f, 0.07f, 0.07f, 0.08f)
-        drawCharacterPart(0.17f, 0.12f, 0.10f, 0.29f, 0.18f, 0.42f,
-            0f, yaw, 0f, 0.07f, 0.07f, 0.08f)
+        // Separate upper/lower arms and hands preserve a readable jointed silhouette.
+        for (side in floatArrayOf(-1f, 1f)) {
+            val armSwing = if (side < 0f) swing else -swing
+            drawCharacterPart(side * 0.34f, 1.37f + bob, 0f, 0.21f, 0.43f, 0.22f,
+                armSwing * 0.72f, yaw, side * -5f, 0.09f, 0.23f, 0.61f)
+            drawCharacterPart(side * 0.39f, 1.08f + bob, -0.025f, 0.17f, 0.36f, 0.18f,
+                armSwing, yaw, side * -3f, 0.76f, 0.55f, 0.41f)
+            drawCharacterPart(side * 0.40f, 0.88f + bob, -0.045f, 0.15f, 0.17f, 0.15f,
+                armSwing, yaw, 0f, 0.73f, 0.51f, 0.38f)
+        }
+
+        // Two-piece trousers, knees, ankles and shaped shoes.
+        for (side in floatArrayOf(-1f, 1f)) {
+            val legSwing = if (side < 0f) -swing else swing
+            drawCharacterPart(side * 0.145f, 0.62f, 0f, 0.23f, 0.43f, 0.25f,
+                legSwing * 0.48f, yaw, 0f, 0.075f, 0.09f, 0.14f)
+            drawCharacterPart(side * 0.145f, 0.31f, -0.015f, 0.18f, 0.34f, 0.20f,
+                legSwing, yaw, 0f, 0.065f, 0.078f, 0.12f)
+            drawCharacterPart(side * 0.145f, 0.13f, -0.075f, 0.22f, 0.16f, 0.36f,
+                0f, yaw, 0f, 0.035f, 0.035f, 0.042f)
+        }
     }
 
     private fun drawCharacterPart(
