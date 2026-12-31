@@ -266,12 +266,12 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
         return listOf("AZAD1", worldTimeSeconds, player.x, player.z, player.facingYawDegrees,
             enemies.playerHealth, weapon.ammo, weapon.isReloading,
             vehicle.x, vehicle.z, vehicle.yawDegrees, vehicle.speed, vehicle.health, vehicle.isOccupied,
-            mission.saveToken(), enemyData).joinToString("~")
+            mission.saveToken(), enemyData, combat.saveToken()).joinToString("~")
     }
 
     fun restoreGameToken(token: String) {
         val p = token.split('~')
-        if (p.size < 16 || p[0] != "AZAD1") return
+        if (p.size < 17 || p[0] != "AZAD1") return
         fun floatAt(i: Int, fallback: Float) = p.getOrNull(i)?.toFloatOrNull() ?: fallback
         fun intAt(i: Int, fallback: Int) = p.getOrNull(i)?.toIntOrNull() ?: fallback
         fun boolAt(i: Int, fallback: Boolean) = p.getOrNull(i)?.toBooleanStrictOrNull() ?: fallback
@@ -292,6 +292,7 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
             }
         }
         if (restoredEnemies.isNotEmpty()) enemies.restore(restoredEnemies)
+        combat.restoreToken(p[16])
         lastFrameNanos = 0L
     }
 
