@@ -34,11 +34,11 @@ The project uses native Android/Kotlin with OpenGL ES 2.0 as a lightweight rende
 - [x] Depth testing, face culling, directional diffuse lighting, and distance fog
 - [x] First connected city-district layout: continuous ground, main avenue, cross streets, sidewalks, building footprint plan and basic layout validation
 
+## Stage 18 status
+Added a bounded glTF 2.0 binary (.glb) reader for embedded single-buffer files. It validates the GLB header/chunks, mesh primitive structure, accessor ranges and index bounds, then extracts CPU-side triangle positions, normals, UV0, indices, and metallic/roughness base-color factors. The loader currently supports static triangle meshes with FLOAT vertex attributes and unsigned scalar indices. It does not yet upload meshes to GLES, decode image textures, apply node transforms, render PBR lighting, or support JOINTS/WEIGHTS skinning and animation. No production GLB art files are included, so the visible cube blockouts remain temporary. This is an asset-ingestion foundation, not a visual upgrade or completed realistic model pipeline. No successful build or device test is claimed.
+
 ## Current city milestone status
 The current district is a structural prototype made from simple geometry to establish scale and connected street layout. It is not the final realistic city. Textured building facades, detailed architecture, terrain materials, props, rubble, interiors, collision meshes and camera/character navigation remain to be built and tested.
-
-## Stage 6 status
-The combat layer now consumes a valid weapon shot, resolves the nearest living target using temporary collision spheres, applies armor-adjusted damage, and supports optional ray occluders. This is a deterministic gameplay foundation only: it is not yet wired to touch controls, the camera, rendered projectiles, authored world collision, enemy AI, hit reactions, or sound. Those integrations remain future work.
 
 ## Stage 17 status
 Integrated two initial enemy actors into the district. Each actor uses the existing enemy decision state machine for patrol, player detection, engagement, movement decisions and retreat/death states. The renderer updates moving collision targets so the player's hitscan weapon can damage them; enemy attacks reduce player health, and the HUD displays the remaining enemy count. A basic sampled building-footprint visibility check prevents some attacks through building blocks. Enemy movement currently uses bounded direct movement, not a navmesh or robust obstacle avoidance. Enemy bodies are temporary cube-based blockouts solely to make encounters visible; they are not realistic character models, and authored skinned GLB models, proper animation, weapons, hit reactions and detailed collision are still required. No successful build or device test is claimed.
@@ -89,21 +89,15 @@ GitHub Actions runs Android debug compilation on pushes to `project-war` and can
 - [x] Humanoid skeleton/rig data model and initial locomotion/aim pose evaluator (no visible model yet)
 - [ ] Authored realistic GLB character models, GPU skinning, materials and production animation clips
 - [x] Player movement-driven procedural humanoid rig pose controller (pose data only; no rendered skinned model)
-- [ ] Authored realistic GLB character models, GPU skinning, materials and production animation clips
-- [ ] Player controller and realistic character animation
-- [x] Weapon definitions, ammo/reload state machine and recoil state foundation (not yet connected to gameplay/rendering)
-- [x] Hitscan combat foundation: weapon-triggered shots, nearest-target sphere hits, armor-adjusted damage, health and optional ray occlusion
-- [ ] Connect combat to player input, camera aiming, authored collision meshes, weapon models, animation and audio
-- [x] Optional Android SoundPool audio bank and asset contract for footsteps, firing, reload and dry-fire (sound files not yet bundled)
-- [x] Enemy AI decision foundation: patrol, investigate, engage, seek/use cover, retreat and reload/fire requests
-- [ ] Connect enemy decisions to navmesh movement, player perception, weapon/combat, animation and encounter scripting
-- [x] Initial bounded building/window damage state, radial explosion API and debris rendering foundation (not yet connected to combat input)
-- [ ] Production fracture meshes, glass effects, debris collision, dust/audio and combat integration
-- [x] Initial campaign mission progression and Persian objective HUD (first mission; event-driven foundation)
-- [x] Initial Persian radio briefing, objective-transition messages, mission result calls and HUD subtitles (text only)
-- [ ] Recorded voice acting, radio audio processing, branching dialogue, additional missions, save/load persistence and full encounter integration
-- [x] Initial versioned local campaign save/load for player state, supplies, world interactions and first-mission progress
-- [ ] Full progression/equipment persistence, multiple save slots, cloud sync and release hardening
+- [ ] Weapon and environment GLB models, texture decoding, GLES mesh upload and PBR material rendering
+- [x] Weapon definitions, ammo/reload state machine and recoil state foundation
+- [x] Hitscan combat foundation and initial enemy encounter integration
+- [x] Optional Android SoundPool audio bank and asset contract (sound files not yet bundled)
+- [x] Enemy AI decision foundation and initial encounter integration
+- [x] Initial bounded building/window damage state and debris rendering foundation
+- [x] Initial campaign mission progression and Persian objective HUD
+- [x] Initial Persian radio briefing and HUD subtitles (text only)
+- [x] Initial versioned local campaign save/load
 - [ ] Optimization, device testing, and release APK
 
 ## Project identity
