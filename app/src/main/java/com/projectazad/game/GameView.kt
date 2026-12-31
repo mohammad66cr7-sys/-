@@ -1253,11 +1253,13 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
     }
 
     private fun drawCityBuilding(x: Float, z: Float, gridX: Int, gridZ: Int, lot: Int) {
+        // Rendering reads the same deterministic dimensions as world collision.
+        val footprint = CityLayout.building(gridX, gridZ, lot)
         val seed = (gridX * 73856093) xor (gridZ * 19349663) xor (lot * 83492791)
-        val variant = (kotlin.math.abs(seed % 5))
-        val height = 4.5f + variant * 1.45f
-        val width = 6.8f + (variant % 2) * 0.7f
-        val depth = 6.8f
+        val variant = kotlin.math.abs(seed % 5)
+        val height = footprint.height
+        val width = footprint.width
+        val depth = footprint.depth
         val palette = when (variant) {
             0 -> floatArrayOf(0.68f, 0.62f, 0.52f)
             1 -> floatArrayOf(0.39f, 0.51f, 0.58f)
@@ -1279,32 +1281,52 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
         }
 
         // Simple repeated windows on the facade facing the nearest cross street.
-        val frontZ = if (z < 0f) z + depth * 0.5f + 0.045f else z - depth * 0.5f - 0.045f
+        // Each lot faces the nearest cross street, independent of world sign.
+        val frontSign = if (lot < 2) 1f else -1f
+        val frontZ = z + frontSign * (depth * 0.5f + 0.045f)
         val windowColor = if (variant % 2 == 0) {
             floatArrayOf(0.30f, 0.67f, 0.76f)
         } else {
             floatArrayOf(0.78f, 0.72f, 0.52f)
         }
         val floors = (height / 2.0f).toInt().coerceAtLeast(2)
-        val frontSign = if (z < 0f) 1f else -1f
         for (level in 0 until floors) {
             val windowY = 0.75f + level * 1.75f
             // Dark metal frame, glass inset, and a projecting stone sill.
             for (column in -1..1) {
                 val windowX = x + column * 1.75f
-                drawCube(windowX - 0.47f, windowY, frontZ + frontSign * 0.035f,
+                val frameZ = frontZ + frontSign * 0.035f
+                drawCube(windowX - 0.47f, windowY, frameZ,
                     0.07f, 1.02f, 0.11f, 0.16f, 0.18f, 0.19f, 5)
-                drawCube(windowX + 0.47f, windowY, frontZ + frontSign * 0.035f,
+                drawCube(windowX + 0.47f, windowY, frameZ,
                     0.07f, 1.02f, 0.11f, 0.16f, 0.18f, 0.19f, 5)
-                drawCube(windowX, windowY + 0.49f, frontZ + frontSign * 0.035f,
+                drawCube(windowX, windowY + 0.49f, frameZ,
                     0.98f, 0.07f, 0.11f, 0.16f, 0.18f, 0.19f, 5)
-                drawCube(windowX, windowY - 0.49f, frontZ + frontSign * 0.035f,
+                drawCube(windowX, windowY - 0.49f, frameZ,
                     0.98f, 0.07f, 0.11f, 0.16f, 0.18f, 0.19f, 5)
                 drawCube(windowX, windowY, frontZ + frontSign * 0.095f,
                     0.82f, 0.84f, 0.045f,
                     windowColor[0], windowColor[1], windowColor[2], 3)
                 drawCube(windowX, windowY - 0.57f, frontZ + frontSign * 0.10f,
                     1.12f, 0.09f, 0.22f, 0.72f, 0.68f, 0.59f, 1)
+
+                // A few varied lots get shallow balconies or exterior AC condensers.
+                if (variant == 1 || variant == 3) {
+                    drawCube(windowX, windowY - 0.66f, frontZ + frontSign * 0.34f,
+                        1.12f, 0.10f, 0.62f, 0.42f, 0.43f, 0.42f, 5)
+                    drawCube(windowX, windowY - 0.38f, frontZ + frontSign * 0.62f,
+                        1.02f, 0.055f, 0.055f, 0.18f, 0.20f, 0.21f, 5)
+                    for (rail in -1..1) {
+                        drawCube(windowX + rail * 0.48f, windowY - 0.53f,
+                            frontZ + frontSign * 0.62f, 0.045f, 0.30f, 0.045f,
+                            0.18f, 0.20f, 0.21f, 5)
+                    }
+                } else if (variant == 2 && column != 0 && level % 2 == 0) {
+                    drawCube(windowX, windowY - 0.72f, frontZ + frontSign * 0.22f,
+                        0.48f, 0.28f, 0.30f, 0.72f, 0.74f, 0.73f, 5)
+                    drawCube(windowX, windowY - 0.56f, frontZ + frontSign * 0.39f,
+                        0.34f, 0.035f, 0.035f, 0.22f, 0.25f, 0.26f, 5)
+                }
             }
             drawCube(x, windowY - 0.88f, frontZ + frontSign * 0.02f,
                 width - 0.55f, 0.08f, 0.12f, 0.75f, 0.70f, 0.61f, 1)
