@@ -1,5 +1,6 @@
 package com.modernwarfare.game
 
+import android.content.Context
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.opengl.Matrix
@@ -11,7 +12,9 @@ import javax.microedition.khronos.opengles.GL10
  * sidewalks, building footprints and a deterministic block plan.
  * Geometry here remains a layout prototype, not final art assets.
  */
-class ModernWarfareRenderer : GLSurfaceView.Renderer {
+class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
+    private val audio = GameAudio(context)
+    private var footstepTimer = 0f
     private lateinit var shader: WorldShader
     private lateinit var cube: CubeMesh
     private val camera = Camera3D()
@@ -46,6 +49,15 @@ class ModernWarfareRenderer : GLSurfaceView.Renderer {
         lastFrameNanos = now
         player.update(dt, camera)
         animation.update(dt, player.movementAmount)
+        if (player.movementAmount > 0.12f) {
+            footstepTimer -= dt
+            if (footstepTimer <= 0f) {
+                audio.play("footstep", 0.72f)
+                footstepTimer = if (player.movementAmount > 0.68f) 0.30f else 0.48f
+            }
+        } else {
+            footstepTimer = 0f
+        }
         camera.update()
         drawDistrict()
     }
@@ -53,6 +65,10 @@ class ModernWarfareRenderer : GLSurfaceView.Renderer {
     fun setMovement(x: Float, y: Float) { player.setMove(x, y) }
     fun addLook(dx: Float, dy: Float) { player.addLook(dx, dy) }
     fun toggleCamera() { player.toggleCamera() }
+    fun playWeaponFireSound() { audio.play("rifle_fire") }
+    fun playReloadSound() { audio.play("reload") }
+    fun playDryFireSound() { audio.play("dry_fire") }
+    fun releaseAudio() { audio.release() }
 
     private fun drawDistrict() {
         // Continuous ground plane beneath the complete first district.
