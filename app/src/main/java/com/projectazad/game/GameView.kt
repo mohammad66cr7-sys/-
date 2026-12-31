@@ -17,6 +17,8 @@ import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 import kotlin.math.floor
 import kotlin.math.max
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * Android surface and touch input for the engine-free OpenGL ES game.
@@ -120,7 +122,13 @@ class GameView(context: Context) : GLSurfaceView(context) {
 
     internal fun hudSnapshot(): HudSnapshot = scene.hudSnapshot()
 
-    internal fun saveGameToken(): String = scene.saveGameToken()
+    internal fun saveGameToken(): String {
+        val latch = CountDownLatch(1)
+        var token = ""
+        queueEvent { token = scene.saveGameToken(); latch.countDown() }
+        latch.await(700, TimeUnit.MILLISECONDS)
+        return token
+    }
 
     internal fun restoreGameToken(token: String) {
         queueEvent { scene.restoreGameToken(token) }
@@ -605,6 +613,7 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
         lastFrameNanos = now
         if (!gamePaused) worldTimeSeconds = (worldTimeSeconds + deltaSeconds) % DAY_CYCLE_SECONDS
 
+        audio.updateEngine(!gamePaused && vehicle.isOccupied, if (vehicle.isOccupied) vehicle.speed else 0f)
         if (!gamePaused && vehicle.isOccupied) {
             val previousX = vehicle.x
             val previousZ = vehicle.z
