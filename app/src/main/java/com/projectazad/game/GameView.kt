@@ -267,7 +267,7 @@ private class CityRenderer : GLSurfaceView.Renderer {
             uniform vec4 uAtlasRect;
             varying vec2 vUv;
             void main() {
-                vec2 uv = uAtlasRect.xy + fract(vUv * uAtlasRect.zw) * uAtlasRect.zw;
+                vec2 uv = uAtlasRect.xy + vUv * uAtlasRect.zw;
                 vec4 texel = texture2D(uAtlas, uv);
                 gl_FragColor = vec4(texel.rgb * uColor.rgb, uColor.a);
             }
@@ -707,22 +707,22 @@ private class CityRenderer : GLSurfaceView.Renderer {
                 drawCube(originX, -0.51f, originZ, GameConfig.CITY_ROAD_WIDTH, 0.08f,
                     blockSize, 0.12f, 0.13f, 0.15f)
                 drawCube(originX, -0.51f, originZ, blockSize, 0.08f,
-                    GameConfig.CITY_ROAD_WIDTH, 0.12f, 0.13f, 0.15f)
+                    GameConfig.CITY_ROAD_WIDTH, 0.12f, 0.13f, 0.15f, 0)
                 val sidewalkOffset = GameConfig.CITY_ROAD_WIDTH * 0.5f + 1.0f
                 for (side in floatArrayOf(-1f, 1f)) {
                     drawCube(originX + side * sidewalkOffset, -0.50f, originZ,
-                        1.25f, 0.07f, blockSize, 0.48f, 0.47f, 0.42f)
+                        1.25f, 0.07f, blockSize, 0.48f, 0.47f, 0.42f, 1)
                     drawCube(originX, -0.50f, originZ + side * sidewalkOffset,
-                        blockSize, 0.07f, 1.25f, 0.48f, 0.47f, 0.42f)
+                        blockSize, 0.07f, 1.25f, 0.48f, 0.47f, 0.42f, 1)
                 }
 
                 // Dashed lane markings repeat seamlessly across block boundaries.
                 for (dash in -1..1) {
                     val offset = dash * 8.5f
                     drawCube(originX + 0.0f, -0.455f, originZ + offset,
-                        0.13f, 0.025f, 3.0f, 0.82f, 0.78f, 0.58f)
+                        0.13f, 0.025f, 3.0f, 0.82f, 0.78f, 0.58f, 1)
                     drawCube(originX + offset, -0.455f, originZ,
-                        3.0f, 0.025f, 0.13f, 0.82f, 0.78f, 0.58f)
+                        3.0f, 0.025f, 0.13f, 0.82f, 0.78f, 0.58f, 1)
                 }
 
                 // Four independently varied buildings per city block.
@@ -751,7 +751,7 @@ private class CityRenderer : GLSurfaceView.Renderer {
         drawCube(x, -0.10f, z, width + 0.45f, 0.75f, depth + 0.45f,
             0.39f, 0.38f, 0.34f)
         drawCube(x, height * 0.5f - 0.15f, z, width, height, depth,
-            palette[0], palette[1], palette[2])
+            palette[0], palette[1], palette[2], 2)
         drawCube(x, height + 0.02f, z, width + 0.25f, 0.18f, depth + 0.25f,
             0.28f, 0.30f, 0.31f)
 
@@ -767,7 +767,7 @@ private class CityRenderer : GLSurfaceView.Renderer {
             for (column in -1..1) {
                 drawCube(x + column * 1.75f, 0.75f + level * 1.75f, frontZ,
                     0.82f, 0.92f, 0.07f,
-                    windowColor[0], windowColor[1], windowColor[2])
+                    windowColor[0], windowColor[1], windowColor[2], 3)
             }
         }
     }
@@ -809,6 +809,7 @@ private class CityRenderer : GLSurfaceView.Renderer {
         rotationX: Float, rotationY: Float, rotationZ: Float,
         red: Float, green: Float, blue: Float
     ) {
+        setMaterial(4)
         Matrix.setIdentityM(model, 0)
         Matrix.translateM(model, 0, player.x, 0f, player.z)
         Matrix.rotateM(model, 0, rotationY, 0f, 1f, 0f)
