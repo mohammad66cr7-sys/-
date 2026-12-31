@@ -64,3 +64,13 @@ Each stage extends the existing code. Features from earlier stages must remain i
 At the final release stage, run the GitHub Actions workflow manually. The release APK will be uploaded as the workflow artifact after a successful build.
 
 This is the foundation prototype, not yet a complete open-world game.
+
+## Stage 6 — enemy AI prototype
+
+- Added four roaming enemy characters with simple low-poly models.
+- Enemies switch between idle, chase, and attack states based on player distance.
+- Chasing enemies turn toward and move toward the player using frame-rate independent updates.
+- Enemies attack at close range with a cooldown and reduce the player's prototype health value.
+- Player shots can damage enemies; defeated enemies stop moving and attacking.
+- Existing stationary practice targets, weapon, vehicle, streamed city, and touch controls remain available.
+- This is a first-pass AI system: navigation is direct pursuit and does not yet avoid buildings or obstacles.
