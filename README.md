@@ -171,3 +171,13 @@ This is the foundation prototype, not yet a complete open-world game.
 - Lamp placement follows the procedural block grid and remains consistent as nearby city blocks stream in and out.
 - Preserved the existing roads, building details, vehicle, character, and gameplay systems.
 - The lamp panels are visual fixtures; dynamic nighttime illumination and cast light pools are not implemented in this stage.
+
+
+## Stage 16 — dynamic day/night cycle
+
+- Added a smooth, repeating four-minute world lighting cycle.
+- Updated sky color over time to transition between daylight, warm dawn/dusk tones, and a darker night atmosphere.
+- Animated the directional light direction and ambient intensity so scene shading changes with the time of day.
+- Pauses the world clock while the in-game pause menu is active.
+- Preserved the existing street fixtures, procedural materials, streamed city, and gameplay systems.
+- This is an atmospheric lighting cycle; lamp-based local light pools, cast shadows, and emissive window lighting remain future improvements.
