@@ -175,6 +175,8 @@ private class CityRenderer : GLSurfaceView.Renderer {
     private var positionHandle = 0
     private var colorHandle = 0
     private var uvHandle = 0
+    private var normalHandle = 0
+    private var modelHandle = 0
     private var atlasRectHandle = 0
     private var textureHandle = 0
     private var materialAtlas = 0
@@ -254,11 +256,15 @@ private class CityRenderer : GLSurfaceView.Renderer {
 
         val vertexSource = """
             uniform mat4 uMvp;
+            uniform mat4 uModel;
             attribute vec3 aPosition;
             attribute vec2 aUv;
+            attribute vec3 aNormal;
             varying vec2 vUv;
+            varying vec3 vNormal;
             void main() {
                 vUv = aUv;
+                vNormal = normalize(mat3(uModel) * aNormal);
                 gl_Position = uMvp * vec4(aPosition, 1.0);
             }
         """.trimIndent()
@@ -267,11 +273,15 @@ private class CityRenderer : GLSurfaceView.Renderer {
             uniform vec4 uColor;
             uniform sampler2D uAtlas;
             uniform vec4 uAtlasRect;
+            uniform vec3 uLightDirection;
             varying vec2 vUv;
+            varying vec3 vNormal;
             void main() {
                 vec2 uv = uAtlasRect.xy + vUv * uAtlasRect.zw;
                 vec4 texel = texture2D(uAtlas, uv);
-                gl_FragColor = vec4(texel.rgb * uColor.rgb, uColor.a);
+                float diffuse = max(dot(normalize(vNormal), normalize(-uLightDirection)), 0.0);
+                float light = 0.38 + diffuse * 0.72;
+                gl_FragColor = vec4(texel.rgb * uColor.rgb * light, uColor.a);
             }
         """.trimIndent()
 
@@ -297,6 +307,9 @@ private class CityRenderer : GLSurfaceView.Renderer {
         colorHandle = GLES20.glGetUniformLocation(program, "uColor")
         positionHandle = GLES20.glGetAttribLocation(program, "aPosition")
         uvHandle = GLES20.glGetAttribLocation(program, "aUv")
+        normalHandle = GLES20.glGetAttribLocation(program, "aNormal")
+        modelHandle = GLES20.glGetUniformLocation(program, "uModel")
+        GLES20.glUniform3f(GLES20.glGetUniformLocation(program, "uLightDirection"), -0.35f, -1f, -0.28f)
         atlasRectHandle = GLES20.glGetUniformLocation(program, "uAtlasRect")
         textureHandle = GLES20.glGetUniformLocation(program, "uAtlas")
 
@@ -337,6 +350,7 @@ private class CityRenderer : GLSurfaceView.Renderer {
                 for (i in points.indices) {
                     data.add(points[i][0]); data.add(points[i][1]); data.add(points[i][2])
                     data.add(uv[i][0]); data.add(uv[i][1])
+                    data.add(points[i][0]); data.add(points[i][1]); data.add(points[i][2])
                 }
             }
         }
@@ -361,20 +375,25 @@ private class CityRenderer : GLSurfaceView.Renderer {
         Matrix.multiplyMM(mvp, 0, view, 0, model, 0)
         Matrix.multiplyMM(mvp, 0, projection, 0, mvp, 0)
         GLES20.glUniformMatrix4fv(mvpHandle, 1, false, mvp, 0)
+        GLES20.glUniformMatrix4fv(modelHandle, 1, false, model, 0)
         GLES20.glUniform4f(colorHandle, red, green, blue, 1f)
         sphereVertices.position(0)
-        GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 5 * Float.SIZE_BYTES, sphereVertices)
+        GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 8 * Float.SIZE_BYTES, sphereVertices)
         sphereVertices.position(3)
-        GLES20.glVertexAttribPointer(uvHandle, 2, GLES20.GL_FLOAT, false, 5 * Float.SIZE_BYTES, sphereVertices)
+        GLES20.glVertexAttribPointer(uvHandle, 2, GLES20.GL_FLOAT, false, 8 * Float.SIZE_BYTES, sphereVertices)
+        sphereVertices.position(5)
+        GLES20.glVertexAttribPointer(normalHandle, 3, GLES20.GL_FLOAT, false, 8 * Float.SIZE_BYTES, sphereVertices)
         GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, sphereVertexCount)
         vertices.position(0)
-        GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 5 * Float.SIZE_BYTES, vertices)
+        GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 8 * Float.SIZE_BYTES, vertices)
         vertices.position(3)
-        GLES20.glVertexAttribPointer(uvHandle, 2, GLES20.GL_FLOAT, false, 5 * Float.SIZE_BYTES, vertices)
+        GLES20.glVertexAttribPointer(uvHandle, 2, GLES20.GL_FLOAT, false, 8 * Float.SIZE_BYTES, vertices)
+        vertices.position(5)
+        GLES20.glVertexAttribPointer(normalHandle, 3, GLES20.GL_FLOAT, false, 8 * Float.SIZE_BYTES, vertices)
     }
 
     private fun buildCubeVertexData(source: FloatArray): FloatArray {
-        val result = FloatArray(source.size / 3 * 5)
+        val result = FloatArray(source.size / 3 * 8)
         for (face in 0 until 6) {
             val base = face * 18
             val ax = source[base]; val ay = source[base + 1]; val az = source[base + 2]
@@ -382,9 +401,16 @@ private class CityRenderer : GLSurfaceView.Renderer {
             val cx = source[base + 6]; val cy = source[base + 7]; val cz = source[base + 8]
             val ux = bx - ax; val uy = by - ay; val uz = bz - az
             val vx = cx - ax; val vy = cy - ay; val vz = cz - az
-            val nx = kotlin.math.abs(uy * vz - uz * vy)
-            val ny = kotlin.math.abs(uz * vx - ux * vz)
-            val nz = kotlin.math.abs(ux * vy - uy * vx)
+            val crossX = uy * vz - uz * vy
+            val crossY = uz * vx - ux * vz
+            val crossZ = ux * vy - uy * vx
+            val normalLength = kotlin.math.sqrt(crossX * crossX + crossY * crossY + crossZ * crossZ).coerceAtLeast(0.0001f)
+            val normalX = crossX / normalLength
+            val normalY = crossY / normalLength
+            val normalZ = crossZ / normalLength
+            val nx = kotlin.math.abs(crossX)
+            val ny = kotlin.math.abs(crossY)
+            val nz = kotlin.math.abs(crossZ)
             for (vertex in 0 until 6) {
                 val sourceIndex = base + vertex * 3
                 val x = source[sourceIndex]; val y = source[sourceIndex + 1]; val z = source[sourceIndex + 2]
@@ -393,9 +419,10 @@ private class CityRenderer : GLSurfaceView.Renderer {
                 if (nx >= ny && nx >= nz) { u = z + 0.5f; v = y + 0.5f }
                 else if (ny >= nx && ny >= nz) { u = x + 0.5f; v = z + 0.5f }
                 else { u = x + 0.5f; v = y + 0.5f }
-                val out = (face * 6 + vertex) * 5
+                val out = (face * 6 + vertex) * 8
                 result[out] = x; result[out + 1] = y; result[out + 2] = z
                 result[out + 3] = u; result[out + 4] = v
+                result[out + 5] = normalX; result[out + 6] = normalY; result[out + 7] = normalZ
             }
         }
         return result
@@ -559,9 +586,12 @@ private class CityRenderer : GLSurfaceView.Renderer {
         vertices.position(0)
         GLES20.glEnableVertexAttribArray(positionHandle)
         GLES20.glEnableVertexAttribArray(uvHandle)
-        GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 5 * Float.SIZE_BYTES, vertices)
+        GLES20.glEnableVertexAttribArray(normalHandle)
+        GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 8 * Float.SIZE_BYTES, vertices)
         vertices.position(3)
-        GLES20.glVertexAttribPointer(uvHandle, 2, GLES20.GL_FLOAT, false, 5 * Float.SIZE_BYTES, vertices)
+        GLES20.glVertexAttribPointer(uvHandle, 2, GLES20.GL_FLOAT, false, 8 * Float.SIZE_BYTES, vertices)
+        vertices.position(5)
+        GLES20.glVertexAttribPointer(normalHandle, 3, GLES20.GL_FLOAT, false, 8 * Float.SIZE_BYTES, vertices)
 
         // Stream a deterministic 5x5 neighborhood around the player.
         drawCityAroundPlayer()
@@ -585,6 +615,7 @@ private class CityRenderer : GLSurfaceView.Renderer {
 
         GLES20.glDisableVertexAttribArray(positionHandle)
         GLES20.glDisableVertexAttribArray(uvHandle)
+        GLES20.glDisableVertexAttribArray(normalHandle)
     }
 
     /**
@@ -774,6 +805,7 @@ private class CityRenderer : GLSurfaceView.Renderer {
         Matrix.multiplyMM(mvp, 0, view, 0, model, 0)
         Matrix.multiplyMM(mvp, 0, projection, 0, mvp, 0)
         GLES20.glUniformMatrix4fv(mvpHandle, 1, false, mvp, 0)
+        GLES20.glUniformMatrix4fv(modelHandle, 1, false, model, 0)
         GLES20.glUniform4f(colorHandle, red, green, blue, 1f)
         GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, 36)
     }
@@ -965,6 +997,7 @@ private class CityRenderer : GLSurfaceView.Renderer {
         Matrix.multiplyMM(mvp, 0, view, 0, model, 0)
         Matrix.multiplyMM(mvp, 0, projection, 0, mvp, 0)
         GLES20.glUniformMatrix4fv(mvpHandle, 1, false, mvp, 0)
+        GLES20.glUniformMatrix4fv(modelHandle, 1, false, model, 0)
         GLES20.glUniform4f(colorHandle, r, g, b, 1f)
         GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, 36)
     }
