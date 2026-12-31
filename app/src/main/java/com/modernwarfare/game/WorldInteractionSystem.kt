@@ -80,6 +80,22 @@ internal class WorldInteractionSystem {
         }
     }
 
+    fun saveState(): Map<String, Pair<Boolean, Boolean>> =
+        objects.associate { it.id to (it.available to it.open) }
+
+    fun restore(supplies: PlayerSupplies, cover: Boolean, states: Map<String, Pair<Boolean, Boolean>>) {
+        reserveAmmo = supplies.reserveAmmo.coerceIn(0, 9999)
+        health = supplies.health.coerceIn(0, 100)
+        equipmentCharges = supplies.equipmentCharges.coerceIn(0, 999)
+        inCover = cover
+        objects.forEach { item ->
+            states[item.id]?.let { state ->
+                item.available = state.first
+                item.open = state.second
+            }
+        }
+    }
+
     fun supplies() = PlayerSupplies(reserveAmmo, health, equipmentCharges)
     fun isInCover() = inCover
     fun snapshot(): List<WorldObject> = objects.toList()
