@@ -60,25 +60,23 @@ class MainActivity : Activity() {
     }
 
     private fun saveGame() {
-        val state = gameView.hudSnapshot()
-        prefs.edit()
-            .putFloat("player_x", state.worldX)
-            .putFloat("player_z", state.worldZ)
-            .putBoolean("save_exists", true)
-            .apply()
-        Toast.makeText(this, "Position saved", Toast.LENGTH_SHORT).show()
+        val token = gameView.saveGameToken()
+        if (token.isBlank()) {
+            Toast.makeText(this, "Save could not be captured. Try again.", Toast.LENGTH_SHORT).show()
+        } else {
+            prefs.edit().putString("save_token", token).putBoolean("save_exists", true).apply()
+            Toast.makeText(this, "Full game saved", Toast.LENGTH_SHORT).show()
+        }
         resumeGame()
     }
 
     private fun loadGame() {
-        if (!prefs.getBoolean("save_exists", false)) {
-            Toast.makeText(this, "No saved position found", Toast.LENGTH_SHORT).show()
+        val token = prefs.getString("save_token", null)
+        if (!prefs.getBoolean("save_exists", false) || token.isNullOrBlank()) {
+            Toast.makeText(this, "No saved game found", Toast.LENGTH_SHORT).show()
         } else {
-            gameView.restorePosition(
-                prefs.getFloat("player_x", 0f),
-                prefs.getFloat("player_z", GameConfig.START_PLAYER_Z)
-            )
-            Toast.makeText(this, "Saved position loaded", Toast.LENGTH_SHORT).show()
+            gameView.restoreGameToken(token)
+            Toast.makeText(this, "Saved game restored", Toast.LENGTH_SHORT).show()
         }
         resumeGame()
     }
