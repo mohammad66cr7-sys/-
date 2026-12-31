@@ -16,7 +16,9 @@ internal data class GameSaveData(
     val inCover: Boolean,
     val objectStates: Map<String, Pair<Boolean, Boolean>>,
     val missionIndex: Int,
-    val missionStatus: String
+    val missionStatus: String,
+    val weaponMagazine: Int,
+    val weaponReserve: Int
 )
 
 internal class GameSaveStore(context: Context) {
@@ -41,6 +43,8 @@ internal class GameSaveStore(context: Context) {
             .put("objects", objects)
             .put("missionIndex", data.missionIndex)
             .put("missionStatus", data.missionStatus)
+            .put("weaponMagazine", data.weaponMagazine)
+            .put("weaponReserve", data.weaponReserve)
         preferences.edit().putString(KEY_SAVE, json.toString()).commit()
     } catch (_: Exception) {
         false
@@ -71,7 +75,9 @@ internal class GameSaveStore(context: Context) {
                 json.optBoolean("inCover", false),
                 states,
                 json.optInt("missionIndex", 0).coerceIn(0, 2),
-                json.optString("missionStatus", "ACTIVE")
+                json.optString("missionStatus", "ACTIVE"),
+                json.optInt("weaponMagazine", 30).coerceIn(0, 30),
+                json.optInt("weaponReserve", 60).coerceIn(0, 120)
             )
         } catch (_: Exception) {
             null
