@@ -74,3 +74,13 @@ This is the foundation prototype, not yet a complete open-world game.
 - Player shots can damage enemies; defeated enemies stop moving and attacking.
 - Existing stationary practice targets, weapon, vehicle, streamed city, and touch controls remain available.
 - This is a first-pass AI system: navigation is direct pursuit and does not yet avoid buildings or obstacles.
+
+## Stage 7 — in-game HUD
+
+- Added a transparent Android Canvas overlay above the OpenGL ES game surface.
+- Added player health percentage and a color-changing health bar.
+- Added current ammunition, magazine capacity, and reload status.
+- Added remaining enemy and defeated enemy counters.
+- Added on-foot/vehicle status with vehicle speed and condition.
+- The overlay does not consume touch input, preserving existing multi-touch controls.
+- HUD values are published as a compact snapshot from the render loop.
