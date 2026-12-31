@@ -31,7 +31,8 @@ class MainActivity : Activity() {
                 val nearby = renderer.nearbyInteraction()
                 val inCover = renderer.isPlayerInCover()
                 val mission = renderer.missionSnapshot()
-                hud.post { hud.update(supplies, nearby, inCover = inCover, mission = mission) }
+                val radio = renderer.radioSnapshot()
+                hud.post { hud.update(supplies, nearby, inCover = inCover, mission = mission, radio = radio) }
             }
             hudHandler.postDelayed(this, 300L)
         }
@@ -54,7 +55,8 @@ class MainActivity : Activity() {
                 val nearby = renderer.nearbyInteraction()
                 val inCover = renderer.isPlayerInCover()
                 val mission = renderer.missionSnapshot()
-                hud.post { hud.update(result.supplies, nearby, result.message, inCover, mission) }
+                val radio = renderer.radioSnapshot()
+                hud.post { hud.update(result.supplies, nearby, result.message, inCover, mission, radio) }
             }
         }
         val root = FrameLayout(this)
