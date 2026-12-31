@@ -39,6 +39,14 @@ internal class PlayerController {
         lookY += deltaY
     }
 
+    fun restore(x: Float, z: Float, yaw: Float, pitch: Float, mode: String) {
+        this.x = x.coerceIn(-48f, 48f)
+        this.z = z.coerceIn(-48f, 48f)
+        this.yaw = yaw
+        this.pitch = pitch.coerceIn(-72f, 58f)
+        cameraMode = if (mode == "FIRST_PERSON") CameraMode.FIRST_PERSON else CameraMode.THIRD_PERSON
+    }
+
     fun toggleCamera() {
         cameraMode = if (cameraMode == CameraMode.FIRST_PERSON) CameraMode.THIRD_PERSON else CameraMode.FIRST_PERSON
     }
