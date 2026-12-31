@@ -48,7 +48,8 @@ GitHub Actions runs Android debug compilation on pushes to `project-war` and can
 - [ ] Collision, navigation and camera obstruction handling
 - [ ] Camera input and switchable first-/third-person controls
 - [x] Humanoid skeleton/rig data model and initial locomotion/aim pose evaluator (no visible model yet)\n- [ ] Authored realistic GLB character models, GPU skinning, materials and production animation clips\n- [ ] Player controller and realistic character animation
-- [ ] Weapon framework, reload/recoil, and combat feedback
+- [x] Weapon definitions, ammo/reload state machine and recoil state foundation (not yet connected to gameplay/rendering)
+- [ ] Weapon models, animation, audio and combat integration
 - [ ] Enemy AI and encounter design
 - [ ] Selective environment destruction
 - [ ] Campaign missions, dialogue, and Persian localization
