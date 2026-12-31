@@ -404,7 +404,8 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
             .asFloatBuffer()
         vertices.put(interleaved).position(0)
         val sphereData = buildSphereVertexData(12, 18)
-        sphereVertexCount = sphereData.size / 5
+        // Sphere vertices contain 8 floats: position(3), UV(2), normal(3).
+        sphereVertexCount = sphereData.size / 8
         sphereVertices = ByteBuffer.allocateDirect(sphereData.size * Float.SIZE_BYTES)
             .order(ByteOrder.nativeOrder()).asFloatBuffer()
         sphereVertices.put(sphereData).position(0)
