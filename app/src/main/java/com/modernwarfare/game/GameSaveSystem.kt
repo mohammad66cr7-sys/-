@@ -18,7 +18,9 @@ internal data class GameSaveData(
     val missionIndex: Int,
     val missionStatus: String,
     val weaponMagazine: Int,
-    val weaponReserve: Int
+    val weaponReserve: Int,
+    val experience: Int = 0,
+    val completedMissionIds: Set<String> = emptySet()
 )
 
 internal class GameSaveStore(context: Context) {
@@ -45,6 +47,8 @@ internal class GameSaveStore(context: Context) {
             .put("missionStatus", data.missionStatus)
             .put("weaponMagazine", data.weaponMagazine)
             .put("weaponReserve", data.weaponReserve)
+            .put("experience", data.experience)
+            .put("completedMissions", org.json.JSONArray(data.completedMissionIds.toList()))
         preferences.edit().putString(KEY_SAVE, json.toString()).commit()
     } catch (_: Exception) {
         false
@@ -54,7 +58,7 @@ internal class GameSaveStore(context: Context) {
         return try {
             val raw = preferences.getString(KEY_SAVE, null) ?: return null
             val json = JSONObject(raw)
-            if (json.optInt("schema", -1) != SCHEMA) return null
+            if (json.optInt("schema", -1) !in 1..SCHEMA) return null
             val objectsJson = json.optJSONObject("objects") ?: JSONObject()
             val states = mutableMapOf<String, Pair<Boolean, Boolean>>()
             val keys = objectsJson.keys()
@@ -77,7 +81,11 @@ internal class GameSaveStore(context: Context) {
                 json.optInt("missionIndex", 0).coerceIn(0, 2),
                 json.optString("missionStatus", "ACTIVE"),
                 json.optInt("weaponMagazine", 30).coerceIn(0, 30),
-                json.optInt("weaponReserve", 60).coerceIn(0, 120)
+                json.optInt("weaponReserve", 60).coerceIn(0, 120),
+                json.optInt("experience", 0).coerceAtLeast(0),
+                json.optJSONArray("completedMissions")?.let { array ->
+                    buildSet { for (i in 0 until array.length()) array.optString(i).takeIf { it.isNotBlank() }?.let(::add) }
+                } ?: emptySet()
             )
         } catch (_: Exception) {
             null
@@ -88,6 +96,6 @@ internal class GameSaveStore(context: Context) {
 
     companion object {
         private const val KEY_SAVE = "campaign_slot_1"
-        private const val SCHEMA = 1
+        private const val SCHEMA = 2
     }
 }
