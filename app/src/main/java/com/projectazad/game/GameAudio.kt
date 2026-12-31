@@ -13,6 +13,8 @@ internal class GameAudio(context: Context) {
     private val shot = makeTrack(shotSamples())
     private val impact = makeTrack(impactSamples())
     private val engine = makeTrack(engineSamples(), true)
+    private val cityAmbience = makeTrack(cityAmbienceSamples(), true)
+    private var ambienceRunning = false
     private var engineRunning = false
     private var released = false
 
@@ -68,19 +70,38 @@ internal class GameAudio(context: Context) {
         }
     }
 
+    fun updateCityAmbience(active: Boolean, nightFactor: Float) {
+        if (released) return
+        if (active) {
+            runCatching {
+                cityAmbience.setVolume((0.045f + nightFactor.coerceIn(0f, 1f) * 0.055f).coerceIn(0f, 0.12f))
+                if (!ambienceRunning) {
+                    cityAmbience.setPlaybackHeadPosition(0)
+                    cityAmbience.play()
+                    ambienceRunning = true
+                }
+            }
+        } else if (ambienceRunning) {
+            runCatching { cityAmbience.pause(); cityAmbience.setPlaybackHeadPosition(0) }
+            ambienceRunning = false
+        }
+    }
+
     fun pause() {
         if (engineRunning) runCatching { engine.pause() }
+        if (ambienceRunning) runCatching { cityAmbience.pause() }
     }
 
     fun resume() {
-        // Engine playback is restarted by the render loop when the vehicle is active.
+        // Looping tracks are restarted by the render loop after resume.
         engineRunning = false
+        ambienceRunning = false
     }
 
     fun release() {
         if (released) return
         released = true
-        listOf(shot, impact, engine).forEach { runCatching { it.release() } }
+        listOf(shot, impact, engine, cityAmbience).forEach { runCatching { it.release() } }
     }
 
     private fun shotSamples(): ShortArray = synth(0.13f) { t, duration ->
@@ -97,6 +118,13 @@ internal class GameAudio(context: Context) {
 
     private fun engineSamples(): ShortArray = synth(0.32f) { t, _ ->
         (sin(2.0 * PI * 68.0 * t) * 0.32 + sin(2.0 * PI * 136.0 * t) * 0.12).toFloat()
+    }
+
+    private fun cityAmbienceSamples(): ShortArray = synth(1.2f) { t, _ ->
+        val distantTraffic = sin(2.0 * PI * 54.0 * t) * 0.20
+        val lowUrbanRumble = sin(2.0 * PI * 83.0 * t) * 0.11
+        val softAirTone = sin(2.0 * PI * 171.0 * t) * 0.035
+        (distantTraffic + lowUrbanRumble + softAirTone).toFloat()
     }
 
     private fun synth(seconds: Float, sample: (Double, Double) -> Float): ShortArray {
