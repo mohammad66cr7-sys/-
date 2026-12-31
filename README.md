@@ -34,6 +34,9 @@ The project uses native Android/Kotlin with OpenGL ES 2.0 as a lightweight rende
 - [x] Depth testing, face culling, directional diffuse lighting, and distance fog
 - [x] First connected city-district layout: continuous ground, main avenue, cross streets, sidewalks, building footprint plan and basic layout validation
 
+## Stage 20 status
+Added local campaign progression with Persian military rank labels, cumulative experience points, completed-mission count, and an idempotent 500 XP reward for completing the first mission. Progression is saved with the campaign record; schema-1 saves remain readable and are upgraded on the next save. The HUD displays rank, XP, and completed missions. This is a progression foundation for the current single mission, not a multi-mission campaign, unlock tree, character customization system, or final UI/audio/art pass. No device test is claimed.
+
 ## Stage 19 status
 Added a shared lightweight collision world for the current district. Player movement now uses swept substeps with axis sliding against expanded building footprints and district bounds; restored save positions are revalidated. Third-person camera boom is shortened before it crosses a building footprint. Enemy movement uses the same actor collision resolver and an A* grid waypoint fallback when direct movement is blocked. Player hitscan now checks height-aware 3D building proxy boxes, and enemy visibility uses footprint line tests. These are blockout-level collision proxies based on rectangular building footprints, not final mesh-accurate physics. Doors, debris, props and vertical geometry do not yet have complete colliders; camera collision is a 2D footprint approximation; A* is a simple grid and is not a production navmesh. No successful build, gameplay test or device test is claimed.
 
