@@ -3,6 +3,7 @@ package com.projectazad.game
 import android.app.Activity
 import android.os.Bundle
 import android.view.WindowManager
+import android.widget.FrameLayout
 
 class MainActivity : Activity() {
     private lateinit var gameView: GameView
@@ -20,7 +21,14 @@ class MainActivity : Activity() {
                 or android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
         )
         gameView = GameView(this)
-        setContentView(gameView)
+        val root = FrameLayout(this)
+        root.addView(gameView, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        root.addView(HudOverlay(this, gameView), FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        setContentView(root)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
