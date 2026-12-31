@@ -125,7 +125,10 @@ class GameView(context: Context) : GLSurfaceView(context) {
 internal data class HudSnapshot(
     val playerHealth: Float, val ammo: Int, val magazineSize: Int,
     val reloading: Boolean, val enemiesRemaining: Int, val enemiesDefeated: Int,
-    val inVehicle: Boolean, val vehicleSpeed: Float, val vehicleHealth: Float
+    val inVehicle: Boolean, val vehicleSpeed: Float, val vehicleHealth: Float,
+    val missionTitle: String, val missionObjective: String,
+    val missionReward: Int, val missionComplete: Boolean,
+    val missionMarkerX: Float, val missionMarkerZ: Float
 )
 
 private class CityRenderer : GLSurfaceView.Renderer {
@@ -139,6 +142,7 @@ private class CityRenderer : GLSurfaceView.Renderer {
     private val weapon = WeaponController()
     private val combat = CombatController()
     private val enemies = EnemyController()
+    private val mission = MissionController()
     private var program = 0
     private var mvpHandle = 0
     private var positionHandle = 0
@@ -150,7 +154,7 @@ private class CityRenderer : GLSurfaceView.Renderer {
     private var lastFrameNanos = 0L
     @Volatile private var hud = HudSnapshot(GameConfig.PLAYER_HEALTH,
         GameConfig.WEAPON_MAGAZINE_SIZE, GameConfig.WEAPON_MAGAZINE_SIZE,
-        false, 4, 0, false, 0f, 100f)
+        false, 4, 0, false, 0f, 100f, "FIRST CONTACT", "Reach the contact point", 0, false, 0f, 11f)
     fun hudSnapshot(): HudSnapshot = hud
     private lateinit var vertices: FloatBuffer
 
@@ -285,9 +289,16 @@ private class CityRenderer : GLSurfaceView.Renderer {
             }
         }
         if (!vehicle.isOccupied) enemies.update(player.x, player.z, deltaSeconds)
+        val missionStatus = mission.update(
+            if (vehicle.isOccupied) vehicle.x else player.x,
+            if (vehicle.isOccupied) vehicle.z else player.z,
+            enemies.defeatedCount
+        )
         hud = HudSnapshot(enemies.playerHealth, weapon.ammo, GameConfig.WEAPON_MAGAZINE_SIZE,
             weapon.isReloading, enemies.enemies.count { !it.isDefeated }, enemies.defeatedCount,
-            vehicle.isOccupied, vehicle.speed, vehicle.health)
+            vehicle.isOccupied, vehicle.speed, vehicle.health,
+            missionStatus.title, missionStatus.objective, missionStatus.reward,
+            missionStatus.completed, missionStatus.markerX, missionStatus.markerZ)
         val focusX = if (vehicle.isOccupied) vehicle.x else player.x
         val focusZ = if (vehicle.isOccupied) vehicle.z else player.z
         val yaw = if (vehicle.isOccupied) Math.toRadians(vehicle.yawDegrees.toDouble()) else 0.0
@@ -311,6 +322,12 @@ private class CityRenderer : GLSurfaceView.Renderer {
         // Keep the pedestrian visible on foot; render the drivable vehicle when occupied.
         drawCombatTargets()
         drawEnemies()
+        if (!missionStatus.completed && missionStatus.phase != MissionPhase.ELIMINATE_HOSTILES) {
+            drawCube(missionStatus.markerX, 1.35f, missionStatus.markerZ,
+                0.75f, 2.7f, 0.75f, 0.95f, 0.72f, 0.12f)
+            drawCube(missionStatus.markerX, 2.85f, missionStatus.markerZ,
+                1.15f, 0.18f, 1.15f, 1f, 0.88f, 0.25f)
+        }
         if (vehicle.isOccupied) {
             drawVehicle()
         } else {
