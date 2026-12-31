@@ -14,6 +14,8 @@ import javax.microedition.khronos.opengles.GL10
  */
 class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
     private val audio = GameAudio(context)
+    private val saveStore = GameSaveStore(context)
+    private var saveLoaded = false
     private var footstepTimer = 0f
     private lateinit var shader: WorldShader
     private lateinit var cube: CubeMesh
@@ -39,6 +41,15 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
         shader = WorldShader()
         cube = CubeMesh()
         check(CityLayout.validate()) { "City layout has invalid footprints or road clearance" }
+        if (!saveLoaded) {
+            saveStore.load()?.let { saved ->
+                player.restore(saved.playerX, saved.playerZ, saved.playerYaw, saved.playerPitch, saved.cameraMode)
+                interactions.restore(PlayerSupplies(saved.reserveAmmo, saved.health, saved.equipmentCharges),
+                    saved.inCover, saved.objectStates)
+                mission.restore(saved.missionIndex, saved.missionStatus)
+            }
+            saveLoaded = true
+        }
     }
 
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
@@ -88,6 +99,15 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
     fun nearbyInteraction(): WorldObject? = interactions.nearest(player.x, player.z)
     fun playerSupplies(): PlayerSupplies = interactions.supplies()
     fun isPlayerInCover(): Boolean = interactions.isInCover()
+    fun saveGame(): Boolean {
+        val supplies = interactions.supplies()
+        return saveStore.save(GameSaveData(
+            player.x, player.z, player.yaw, player.pitch, player.cameraMode.name,
+            supplies.reserveAmmo, supplies.health, supplies.equipmentCharges,
+            interactions.isInCover(), interactions.saveState(),
+            mission.saveIndex(), mission.saveStatus()
+        ))
+    }
     fun missionSnapshot(): MissionSnapshot = mission.snapshot()
     fun radioSnapshot(): RadioSnapshot = radio.snapshot()
     fun reportRadioWarning(text: String) { radio.reportWarning(text) }
