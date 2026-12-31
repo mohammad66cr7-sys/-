@@ -78,6 +78,7 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
     fun interact(): InteractionResult = interactions.interact(player.x, player.z)
     fun nearbyInteraction(): WorldObject? = interactions.nearest(player.x, player.z)
     fun playerSupplies(): PlayerSupplies = interactions.supplies()
+    fun isPlayerInCover(): Boolean = interactions.isInCover()
 
     private fun drawDistrict() {
         // Continuous ground plane beneath the complete first district.
