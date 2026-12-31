@@ -40,6 +40,9 @@ The current district is a structural prototype made from simple geometry to esta
 ## Stage 6 status
 The combat layer now consumes a valid weapon shot, resolves the nearest living target using temporary collision spheres, applies armor-adjusted damage, and supports optional ray occluders. This is a deterministic gameplay foundation only: it is not yet wired to touch controls, the camera, rendered projectiles, authored world collision, enemy AI, hit reactions, or sound. Those integrations remain future work.
 
+## Stage 8 status
+A touch-driven player controller now provides left-side virtual movement input, right-side camera look, and tap-to-switch first-/third-person views. Movement uses a capsule-like horizontal radius against the current city building footprints and stays within the prototype district bounds. This is an initial control/collision layer only: there is no full physics engine, terrain/prop collision, camera wall-avoidance solver, UI joystick artwork, crouch/jump, or device-tested tuning yet.
+
 ## Stage 7 status
 Enemy AI now emits deterministic decisions for patrol routes, hearing/noise investigation, visible-player engagement, cover selection, low-health retreat, and fire/reload requests. A navigation interface gates destinations, but no navmesh or movement solver is implemented yet. AI is not yet connected to rendered characters, perception raycasts, weapons, animation, or mission encounters.
 
@@ -52,7 +55,8 @@ GitHub Actions runs Android debug compilation on pushes to `project-war` and can
 - [x] Connected city-district ground, road and footprint layout
 - [ ] Detailed textured modular city art and terrain materials
 - [ ] Collision, navigation and camera obstruction handling
-- [ ] Camera input and switchable first-/third-person controls
+- [x] Initial touch camera input and switchable first-/third-person controls
+- [x] Initial player movement and building-footprint collision checks
 - [x] Humanoid skeleton/rig data model and initial locomotion/aim pose evaluator (no visible model yet)
 - [ ] Authored realistic GLB character models, GPU skinning, materials and production animation clips
 - [ ] Player controller and realistic character animation
