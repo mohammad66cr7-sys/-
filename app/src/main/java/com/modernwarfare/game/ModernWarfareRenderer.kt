@@ -21,6 +21,7 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
     private val player = PlayerController()
     private val animation = CharacterAnimationController()
     private val destruction = DestructionSystem.forCity()
+    private val interactions = WorldInteractionSystem()
     private var lastFrameNanos = 0L
     private val model = FloatArray(16)
     private val mvp = FloatArray(16)
@@ -74,6 +75,9 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
     fun damageBuilding(index: Int, amount: Float, x: Float, y: Float, z: Float): Boolean = destruction.damage("building_" + index, amount, x, y, z)
     fun damageWindow(buildingIndex: Int, floor: Int, column: Int, amount: Float, x: Float, y: Float, z: Float): Boolean = destruction.damage("window_" + buildingIndex + "_" + floor + "_" + column, amount, x, y, z)
     fun triggerExplosion(x: Float, y: Float, z: Float, radius: Float, damage: Float): Int = destruction.explosion(x, y, z, radius, damage)
+    fun interact(): InteractionResult = interactions.interact(player.x, player.z)
+    fun nearbyInteraction(): WorldObject? = interactions.nearest(player.x, player.z)
+    fun playerSupplies(): PlayerSupplies = interactions.supplies()
 
     private fun drawDistrict() {
         // Continuous ground plane beneath the complete first district.
@@ -106,6 +110,17 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
         for (piece in destruction.debrisSnapshot()) {
             box(piece.x, piece.y, piece.z, piece.size, piece.size, piece.size,
                 floatArrayOf(0.39f, 0.34f, 0.28f, 1f))
+        }
+
+        // Stage 11 interaction markers; temporary geometry, not final art.
+        for (item in interactions.snapshot()) {
+            when (item.type) {
+                WorldObjectType.AMMO_CACHE -> if (item.available) box(item.x, 0.42f, item.z, 0.85f, 0.82f, 0.65f, floatArrayOf(0.24f, 0.30f, 0.22f, 1f))
+                WorldObjectType.MEDKIT -> if (item.available) box(item.x, 0.35f, item.z, 0.68f, 0.68f, 0.58f, floatArrayOf(0.62f, 0.16f, 0.14f, 1f))
+                WorldObjectType.EQUIPMENT_CACHE -> if (item.available) box(item.x, 0.40f, item.z, 0.78f, 0.78f, 0.62f, floatArrayOf(0.28f, 0.32f, 0.38f, 1f))
+                WorldObjectType.COVER -> box(item.x, 0.65f, item.z, 1.9f, 1.3f, 0.55f, floatArrayOf(0.30f, 0.29f, 0.25f, 1f))
+                WorldObjectType.DOOR -> if (!item.open) box(item.x, 1.15f, item.z, 1.25f, 2.3f, 0.16f, floatArrayOf(0.25f, 0.20f, 0.15f, 1f))
+            }
         }
 
         // Small debris masses are temporary scale markers, not final props.
