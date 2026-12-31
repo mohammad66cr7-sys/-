@@ -40,6 +40,9 @@ The current district is a structural prototype made from simple geometry to esta
 ## Stage 6 status
 The combat layer now consumes a valid weapon shot, resolves the nearest living target using temporary collision spheres, applies armor-adjusted damage, and supports optional ray occluders. This is a deterministic gameplay foundation only: it is not yet wired to touch controls, the camera, rendered projectiles, authored world collision, enemy AI, hit reactions, or sound. Those integrations remain future work.
 
+## Stage 15 status
+A versioned local campaign save slot now stores player position and view orientation, first-/third-person camera mode, health, reserve ammunition, equipment charges, cover state, world-object pickup/door state, and the active first-mission index/status. The renderer restores the record when its GL surface is created, and the activity requests a synchronous save on pause before pausing the surface. The record is encoded as one JSON value in Android SharedPreferences and committed atomically; malformed or unsupported-schema records are ignored and the game starts from defaults. This is a single local save slot only: weapon magazine/reload state, destruction debris/building damage, radio queue, multiple profiles, cloud sync, and explicit save-slot UI are not persisted. No runtime/device test has yet validated lifecycle behavior.
+
 ## Stage 14 status
 A Persian radio controller now presents command dialogue and operational updates. The first briefing is shown when the renderer starts; reaching the rally point and collecting the specified supply cache trigger follow-up commander messages, while mission completion/failure produces corresponding radio lines. Warning and critical message APIs are available for later encounter scripting. The HUD displays the active speaker and subtitle with priority styling. This is text-based radio presentation only: no recorded voice acting, radio filtering, spatial audio, branching dialogue choices, subtitle localization options, or authored mission cutscenes are included yet.
 
@@ -93,7 +96,8 @@ GitHub Actions runs Android debug compilation on pushes to `project-war` and can
 - [x] Initial campaign mission progression and Persian objective HUD (first mission; event-driven foundation)
 - [x] Initial Persian radio briefing, objective-transition messages, mission result calls and HUD subtitles (text only)
 - [ ] Recorded voice acting, radio audio processing, branching dialogue, additional missions, save/load persistence and full encounter integration
-- [ ] Progression, equipment, and save system
+- [x] Initial versioned local campaign save/load for player state, supplies, world interactions and first-mission progress
+- [ ] Full progression/equipment persistence, multiple save slots, cloud sync and release hardening
 - [ ] Optimization, device testing, and release APK
 
 ## Project identity
