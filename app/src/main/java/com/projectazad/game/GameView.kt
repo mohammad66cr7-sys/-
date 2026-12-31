@@ -628,7 +628,7 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
                 audio.playImpact()
             }
         } else if (!gamePaused) {
-            player.update(moveX, moveZ, deltaSeconds, boost, ::isBuildingAt)
+            player.update(moveX, moveZ, deltaSeconds, boost, ::isPlayerBlocked)
             val shotFired = if (firing) {
                 weapon.tryFire(deltaSeconds)
             } else {
@@ -806,6 +806,22 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
     /** Shared procedural building bounds used by enemy and vehicle collision checks. */
     private fun isBuildingAt(worldX: Float, worldZ: Float): Boolean {
         return CityLayout.isInsideBuilding(worldX, 0.9f, worldZ, 0.72f)
+    }
+
+    /** On-foot collision against the shared city geometry and nearby agents. */
+    private fun isPlayerBlocked(worldX: Float, worldZ: Float): Boolean {
+        if (isBuildingAt(worldX, worldZ)) return true
+        for (car in traffic.cars) {
+            val dx = worldX - car.x
+            val dz = worldZ - car.z
+            if (dx * dx + dz * dz < 1.35f) return true
+        }
+        for (person in pedestrians.people) {
+            val dx = worldX - person.x
+            val dz = worldZ - person.z
+            if (dx * dx + dz * dz < 0.42f) return true
+        }
+        return false
     }
 
     /** Vehicle collisions with buildings, traffic and pedestrians apply condition damage. */
