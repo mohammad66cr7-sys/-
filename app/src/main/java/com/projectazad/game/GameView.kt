@@ -23,7 +23,8 @@ import kotlin.math.max
  * Left side: virtual joystick. Right side: hold to boost.
  */
 class GameView(context: Context) : GLSurfaceView(context) {
-    private val scene = CityRenderer()
+    private val audio = GameAudio(context)
+    private val scene = CityRenderer(audio)
     private var joystickPointer = INVALID_POINTER
     private var boostPointer = INVALID_POINTER
     private var vehicleTogglePointer = INVALID_POINTER
@@ -119,6 +120,12 @@ class GameView(context: Context) : GLSurfaceView(context) {
 
     internal fun hudSnapshot(): HudSnapshot = scene.hudSnapshot()
 
+    internal fun saveGameToken(): String = scene.saveGameToken()
+
+    internal fun restoreGameToken(token: String) {
+        queueEvent { scene.restoreGameToken(token) }
+    }
+
     internal fun restorePosition(x: Float, z: Float) {
         queueEvent { scene.restorePosition(x, z) }
     }
@@ -141,6 +148,9 @@ class GameView(context: Context) : GLSurfaceView(context) {
         return if (kotlin.math.abs(clamped) < 0.08f) 0f else clamped
     }
 
+    override fun onPause() { audio.pause(); super.onPause() }
+    override fun onResume() { super.onResume(); audio.resume() }
+
     private companion object {
         const val INVALID_POINTER = -1
     }
@@ -159,7 +169,7 @@ internal data class HudSnapshot(
     val pedestrianCount: Int = 0
 )
 
-private class CityRenderer : GLSurfaceView.Renderer {
+private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Renderer {
     @Volatile private var moveX = 0f
     @Volatile private var moveZ = 0f
     @Volatile private var boost = false
@@ -194,6 +204,7 @@ private class CityRenderer : GLSurfaceView.Renderer {
     private val model = FloatArray(16)
     private val mvp = FloatArray(16)
     private var lastFrameNanos = 0L
+    private var hudFrameCounter = 0
     @Volatile private var hud = HudSnapshot(GameConfig.PLAYER_HEALTH,
         GameConfig.WEAPON_MAGAZINE_SIZE, GameConfig.WEAPON_MAGAZINE_SIZE,
         false, 4, 0, false, 0f, 100f, "FIRST CONTACT", "Reach the contact point", 0, false, 0f, 11f)
@@ -237,6 +248,42 @@ private class CityRenderer : GLSurfaceView.Renderer {
     fun restorePosition(x: Float, z: Float) {
         player.setPosition(x, z)
         if (vehicle.isOccupied) vehicle.exit()
+    }
+
+    fun saveGameToken(): String {
+        val enemyData = enemies.enemies.joinToString(";") { e ->
+            listOf(e.x, e.z, e.yawDegrees, e.health, e.attackCooldown, e.state.name).joinToString(",")
+        }
+        return listOf("AZAD1", worldTimeSeconds, player.x, player.z, player.facingYawDegrees,
+            enemies.playerHealth, weapon.ammo, weapon.isReloading,
+            vehicle.x, vehicle.z, vehicle.yawDegrees, vehicle.speed, vehicle.health, vehicle.isOccupied,
+            mission.saveToken().replace('|', '~'), enemyData).joinToString("~")
+    }
+
+    fun restoreGameToken(token: String) {
+        val p = token.split('~')
+        if (p.size < 16 || p[0] != "AZAD1") return
+        fun floatAt(i: Int, fallback: Float) = p.getOrNull(i)?.toFloatOrNull() ?: fallback
+        fun intAt(i: Int, fallback: Int) = p.getOrNull(i)?.toIntOrNull() ?: fallback
+        fun boolAt(i: Int, fallback: Boolean) = p.getOrNull(i)?.toBooleanStrictOrNull() ?: fallback
+        worldTimeSeconds = floatAt(1, 0f).coerceIn(0f, DAY_CYCLE_SECONDS)
+        player.restore(floatAt(2, 0f), floatAt(3, GameConfig.START_PLAYER_Z), floatAt(4, 0f))
+        enemies.restorePlayerHealth(floatAt(5, GameConfig.PLAYER_HEALTH))
+        weapon.restore(intAt(6, GameConfig.WEAPON_MAGAZINE_SIZE), boolAt(7, false))
+        vehicle.restore(floatAt(8, 2.1f), floatAt(9, GameConfig.START_PLAYER_Z - 1.5f),
+            floatAt(10, 0f), floatAt(11, 0f), floatAt(12, 100f), boolAt(13, false))
+        mission.restoreToken(p[14].replace('~', '|'))
+        val restoredEnemies = p[15].split(';').mapNotNull { entry ->
+            val values = entry.split(',')
+            if (values.size < 6) null else {
+                val state = runCatching { EnemyState.valueOf(values[5]) }.getOrDefault(EnemyState.IDLE)
+                Enemy(values[0].toFloatOrNull() ?: 0f, values[1].toFloatOrNull() ?: 0f,
+                    values[2].toFloatOrNull() ?: 0f, values[3].toFloatOrNull() ?: GameConfig.ENEMY_HEALTH,
+                    values[4].toFloatOrNull() ?: 0f, state)
+            }
+        }
+        if (restoredEnemies.isNotEmpty()) enemies.restore(restoredEnemies)
+        lastFrameNanos = 0L
     }
 
     fun setBoost(enabled: Boolean) {
@@ -566,6 +613,7 @@ private class CityRenderer : GLSurfaceView.Renderer {
             if (isVehicleBlocked(vehicle.x, vehicle.z) &&
                 !isVehicleBlocked(previousX, previousZ)) {
                 vehicle.resolveCollision(previousX, previousZ, impactSpeed)
+                audio.playImpact()
             }
         } else if (!gamePaused) {
             player.update(moveX, moveZ, deltaSeconds, boost)
@@ -576,6 +624,7 @@ private class CityRenderer : GLSurfaceView.Renderer {
                 false
             }
             if (shotFired) {
+                audio.playShot()
                 combat.fire(player.x, player.z, player.facingYawDegrees, weapon.range)
                 enemies.hitFrom(player.x, player.z, player.facingYawDegrees, weapon.range)
             }
@@ -592,7 +641,8 @@ private class CityRenderer : GLSurfaceView.Renderer {
             if (vehicle.isOccupied) vehicle.z else player.z,
             enemies.defeatedCount
         )
-        hud = HudSnapshot(enemies.playerHealth, weapon.ammo, GameConfig.WEAPON_MAGAZINE_SIZE,
+        hudFrameCounter++
+        if (hudFrameCounter % 3 == 0) hud = HudSnapshot(enemies.playerHealth, weapon.ammo, GameConfig.WEAPON_MAGAZINE_SIZE,
             weapon.isReloading, enemies.enemies.count { !it.isDefeated }, enemies.defeatedCount,
             vehicle.isOccupied, vehicle.speed, vehicle.health,
             missionStatus.title, missionStatus.objective, missionStatus.reward,
