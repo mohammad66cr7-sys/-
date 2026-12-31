@@ -250,7 +250,7 @@ This is the foundation prototype, not yet a complete open-world game.
 
 - Fixed a critical OpenGL sphere draw-count defect: sphere vertices contain eight floats per vertex (position, UV, and normal), but the renderer previously divided the buffer size by five. The incorrect count could make sphere draws read beyond the valid vertex data and produce corrupted geometry or unstable rendering.
 - Added a shared deterministic `CityLayout` definition so collision checks use the same building centers, dimensions, and heights as the procedural city generator.
-- Added player-versus-building collision with axis-separated resolution, allowing the player to slide along walls instead of walking through buildings or sticking at corners.
+- Added player-versus-building, traffic, and pedestrian collision with axis-separated resolution, allowing the player to slide along walls instead of walking through buildings or sticking at corners.
 - Reworked the on-foot follow camera to stay behind the player's current facing direction instead of using a fixed diagonal offset.
 - Kept the previous vehicle, missions, combat, traffic, pedestrian, save/load, and HUD systems in the source.
 - This repair pass addresses concrete engine and world-consistency defects; it does not yet turn the procedural low-poly art into GTA-level photorealistic assets. Detailed human models, authored buildings, high-quality vehicle meshes, material maps, and full gameplay/device verification remain major work.
