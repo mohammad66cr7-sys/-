@@ -1,12 +1,17 @@
 package com.projectazad.game
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.Context
+import android.widget.Toast
 import android.os.Bundle
 import android.view.WindowManager
 import android.widget.FrameLayout
 
 class MainActivity : Activity() {
     private lateinit var gameView: GameView
+    private lateinit var hudOverlay: HudOverlay
+    private val prefs by lazy { getSharedPreferences("project_azad_save", Context.MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -25,15 +30,64 @@ class MainActivity : Activity() {
         root.addView(gameView, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
         ))
-        root.addView(HudOverlay(this, gameView), FrameLayout.LayoutParams(
+        hudOverlay = HudOverlay(this, gameView)
+        root.addView(hudOverlay, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
         ))
         setContentView(root)
     }
 
+    override fun onBackPressed() {
+        showPauseMenu()
+    }
+
+    private fun showPauseMenu() {
+        if (::gameView.isInitialized) gameView.onPause()
+        val options = arrayOf("Resume", "Save game", "Load game", "Settings")
+        AlertDialog.Builder(this).setTitle("PROJECT AZAD — PAUSED")
+            .setItems(options) { _, which -> when (which) {
+                0 -> gameView.onResume()
+                1 -> saveGame()
+                2 -> loadGame()
+                3 -> showSettings()
+            } }.setOnCancelListener { gameView.onResume() }.show()
+    }
+
+    private fun saveGame() {
+        val state = gameView.hudSnapshot()
+        prefs.edit().putFloat("player_x", state.worldX).putFloat("player_z", state.worldZ)
+            .putBoolean("save_exists", true).apply()
+        Toast.makeText(this, "Game saved", Toast.LENGTH_SHORT).show()
+        gameView.onResume()
+    }
+
+    private fun loadGame() {
+        if (!prefs.getBoolean("save_exists", false)) {
+            Toast.makeText(this, "No saved game found", Toast.LENGTH_SHORT).show()
+        } else {
+            gameView.restorePosition(prefs.getFloat("player_x", 0f), prefs.getFloat("player_z", GameConfig.START_PLAYER_Z))
+            Toast.makeText(this, "Position loaded", Toast.LENGTH_SHORT).show()
+        }
+        gameView.onResume()
+    }
+
+    private fun showSettings() {
+        val enabled = prefs.getBoolean("minimap_enabled", true)
+        AlertDialog.Builder(this).setTitle("Settings")
+            .setMultiChoiceItems(arrayOf("Show minimap"), booleanArrayOf(enabled)) { _, _, checked ->
+                prefs.edit().putBoolean("minimap_enabled", checked).apply()
+                hudOverlay.minimapEnabled = checked
+                hudOverlay.invalidate()
+            }.setPositiveButton("Done") { _, _ -> gameView.onResume() }
+            .setOnCancelListener { gameView.onResume() }.show()
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) hideSystemUi()
+        if (hasFocus) {
+            hideSystemUi()
+            if (::hudOverlay.isInitialized) hudOverlay.minimapEnabled = prefs.getBoolean("minimap_enabled", true)
+        }
     }
 
     @Suppress("DEPRECATION")
