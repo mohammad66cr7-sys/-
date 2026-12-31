@@ -15,6 +15,7 @@ internal class HudOverlay(context: Context, private val gameView: GameView) : Vi
  private val track = Paint(3).apply { color = Color.argb(110, 255, 255, 255) }
  private val fill = Paint(3)
  private val rect = RectF()
+ @Volatile var minimapEnabled = true
  init { isClickable = false; isFocusable = false }
  override fun onDraw(canvas: Canvas) {
  super.onDraw(canvas)
@@ -45,6 +46,7 @@ internal class HudOverlay(context: Context, private val gameView: GameView) : Vi
  canvas.drawText(s.missionObjective, 26f*d, missionTop + 39f*d, muted)
  if (s.missionComplete) canvas.drawText("+${s.missionReward} CREDITS", 26f*d, missionTop + 52f*d, muted)
 
+  if (minimapEnabled) {
   // Compact live minimap: nearby road grid, player heading, mission waypoint and hostiles.
   val mapSize = 116f*d
   val mapRight = width - 14f*d
@@ -82,6 +84,7 @@ internal class HudOverlay(context: Context, private val gameView: GameView) : Vi
   val heading = ((s.headingDegrees%360f)+360f)%360f
   val compass = when { heading < 45f || heading >= 315f -> "N"; heading < 135f -> "E"; heading < 225f -> "S"; else -> "W" }
   canvas.drawText("HEADING $compass ${heading.toInt()}°", mapLeft-2f*d, mapTop+mapSize+15f*d, muted)
+  }
  postInvalidateOnAnimation()
  }
 }
