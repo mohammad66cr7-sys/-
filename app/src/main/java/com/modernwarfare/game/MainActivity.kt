@@ -1,6 +1,9 @@
 package com.modernwarfare.game
 
 import android.app.Activity
+import android.os.Handler
+import android.os.Looper
+import android.widget.FrameLayout
 import android.os.Bundle
 import android.opengl.GLSurfaceView
 import android.view.MotionEvent
@@ -18,6 +21,20 @@ class MainActivity : Activity() {
     private var moved = false
     private var downTime = 0L
     private lateinit var renderer: ModernWarfareRenderer
+    private lateinit var hud: GameHudView
+    private val hudHandler = Handler(Looper.getMainLooper())
+    private val hudRefresh = object : Runnable {
+        override fun run() {
+            if (!::renderer.isInitialized || !::hud.isInitialized) return
+            postToGame {
+                val supplies = renderer.playerSupplies()
+                val nearby = renderer.nearbyInteraction()
+                val inCover = renderer.isPlayerInCover()
+                hud.post { hud.update(supplies, nearby, inCover = inCover) }
+            }
+            hudHandler.postDelayed(this, 300L)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,7 +47,22 @@ class MainActivity : Activity() {
             setRenderer(renderer)
             renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
         }
-        setContentView(gameSurface)
+        hud = GameHudView(this) {
+            postToGame {
+                val result = renderer.interact()
+                val nearby = renderer.nearbyInteraction()
+                val inCover = renderer.isPlayerInCover()
+                hud.post { hud.update(result.supplies, nearby, result.message, inCover) }
+            }
+        }
+        val root = FrameLayout(this)
+        root.addView(gameSurface, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        root.addView(hud, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        setContentView(root)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -87,9 +119,11 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (::gameSurface.isInitialized) gameSurface.onResume()
+        hudHandler.post(hudRefresh)
     }
 
     override fun onPause() {
+        hudHandler.removeCallbacks(hudRefresh)
         if (::gameSurface.isInitialized) gameSurface.onPause()
         super.onPause()
     }
