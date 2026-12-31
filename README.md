@@ -342,3 +342,28 @@ This is the foundation prototype, not yet a complete open-world game.
 - Kept the weapon's local orientation aligned with the player facing direction and preserved existing firing/reload gameplay.
 - These additions improve the weapon silhouette but do not constitute a high-detail authored firearm asset or a physically animated slide/reload mechanism.
 - No intermediate tests were run and no APK was built; final validation and packaging remain reserved for the end of the project.
+
+
+## Stage 40 — enemy obstacle-aware pursuit refinement
+
+- Replaced the fixed left/right enemy sidestep with several candidate steering angles around blocked direct pursuit.
+- Candidate steps are checked at the midpoint and destination against the shared building-blocking query, then scored by remaining distance to the player with a small steering penalty.
+- Enemies can select a clearer route around corners rather than always preferring the same side.
+- Preserved detection/attack ranges, damage, cooldowns, health, and the existing enemy state machine.
+- This is local reactive steering, not full navigation-mesh or city-scale pathfinding.
+
+## Stage 41 — vehicle braking and steering response
+
+- Added an explicit braking state when the driver applies throttle opposite to the vehicle's current motion.
+- Rear brake lamps now brighten while the vehicle is actively braking; ordinary tail lamps retain their dimmer appearance.
+- Improved steering authority at low but nonzero speed while preventing the vehicle from pivoting unrealistically when nearly stationary.
+- Preserved acceleration, reverse, boost, collision rollback, vehicle damage, save/restore fields, and touch input.
+- The vehicle remains an arcade handling model; tire grip, suspension, drivetrain, and rigid-body dynamics are not physically simulated.
+
+## Stage 42 — streamed district road markings
+
+- Added zebra-crossing markings to the currently active streamed district intersection, with the markings moving naturally as the player enters another city block.
+- Kept the markings limited to the active junction to avoid adding a large number of draw calls across every streamed block.
+- Preserved road layout, sidewalks, traffic, building collision footprints, and city streaming.
+- These are procedural road-surface details; pedestrian crossing signals and traffic-light behavior are not yet implemented.
+- No intermediate tests were run and no APK was built. Full validation and the single final APK build remain reserved for the end of the project.
