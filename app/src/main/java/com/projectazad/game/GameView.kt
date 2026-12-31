@@ -633,6 +633,8 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
         if (!gamePaused) worldTimeSeconds = (worldTimeSeconds + deltaSeconds) % DAY_CYCLE_SECONDS
 
         audio.updateEngine(!gamePaused && vehicle.isOccupied, if (vehicle.isOccupied) vehicle.speed else 0f)
+        val nightAudioFactor = (1f - daylightForAudio()).coerceIn(0f, 1f)
+        audio.updateCityAmbience(!gamePaused, nightAudioFactor)
         if (!gamePaused && vehicle.isOccupied) {
             val previousX = vehicle.x
             val previousZ = vehicle.z
@@ -754,15 +756,16 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
         val sunHeight = kotlin.math.sin(sunAngle)
         val daylight = ((sunHeight + 0.18f) / 0.78f).coerceIn(0f, 1f)
         val warm = (1f - kotlin.math.abs(daylight - 0.5f) * 2f).coerceIn(0f, 1f)
-        val skyRed = 0.025f + daylight * 0.39f + warm * 0.12f
-        val skyGreen = 0.035f + daylight * 0.59f + warm * 0.045f
-        val skyBlue = 0.085f + daylight * 0.72f
+        val twilight = (1f - kotlin.math.abs(sunHeight) * 3.2f).coerceIn(0f, 1f) * (1f - daylight * 0.65f)
+        val skyRed = 0.025f + daylight * 0.39f + warm * 0.12f + twilight * 0.13f
+        val skyGreen = 0.035f + daylight * 0.59f + warm * 0.045f + twilight * 0.035f
+        val skyBlue = 0.085f + daylight * 0.72f + twilight * 0.08f
         GLES20.glClearColor(skyRed, skyGreen, skyBlue, 1f)
         val lightX = kotlin.math.cos(sunAngle) * 0.55f
         val lightY = -sunHeight.coerceAtLeast(0.12f)
         val lightZ = -0.32f
         GLES20.glUniform3f(lightDirectionHandle, lightX, lightY, lightZ)
-        GLES20.glUniform1f(ambientStrengthHandle, 0.13f + daylight * 0.30f)
+        GLES20.glUniform1f(ambientStrengthHandle, 0.11f + daylight * 0.30f + twilight * 0.025f)
         val block = GameConfig.CITY_BLOCK_SIZE
         val centerX = floor(focusPositionX() / block).toInt() * block
         val centerZ = floor(focusPositionZ() / block).toInt() * block
