@@ -39,6 +39,10 @@ internal class VehicleController {
     fun update(steering: Float, throttleInput: Float, deltaSeconds: Float, boosted: Boolean) {
         if (!isOccupied) return
         val dt = deltaSeconds.coerceIn(0f, GameConfig.MAX_FRAME_DELTA_SECONDS)
+        if (health <= 0f) {
+            speed = moveToward(speed, 0f, GameConfig.VEHICLE_BRAKING * dt)
+            return
+        }
         val steeringValue = steering.coerceIn(-1f, 1f)
         val throttle = throttleInput.coerceIn(-1f, 1f)
         val targetSpeed = if (boosted && throttle > 0f) {
