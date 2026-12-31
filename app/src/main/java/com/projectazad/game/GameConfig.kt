@@ -15,6 +15,11 @@ internal object GameConfig {
     const val VEHICLE_BRAKING = 21f
     const val VEHICLE_DRAG = 4.5f
     const val VEHICLE_STEER_RATE = 105f
+    const val WEAPON_FIRE_INTERVAL = 0.28f
+    const val WEAPON_RANGE = 42f
+    const val WEAPON_MAGAZINE_SIZE = 12
+    const val WEAPON_RELOAD_SECONDS = 1.35f
+    const val COMBAT_TARGET_HEALTH = 100f
     const val MOVEMENT_INPUT_THRESHOLD = 0.08f
     const val WALK_CADENCE = 7.5f
     const val RUN_CADENCE = 11.5f
