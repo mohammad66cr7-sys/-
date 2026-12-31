@@ -1,0 +1,118 @@
+package com.projectazad.game
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
+
+/** Small procedural PCM sound bank; all effects are synthesized locally. */
+internal class GameAudio(context: Context) {
+    private val shot = makeTrack(shotSamples())
+    private val impact = makeTrack(impactSamples())
+    private val engine = makeTrack(engineSamples())
+    private var engineRunning = false
+    private var released = false
+
+    @Suppress("UNUSED_PARAMETER")
+    constructor(context: Context, unused: Unit = Unit) : this(context)
+
+    private fun makeTrack(samples: ShortArray): AudioTrack {
+        val attributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_GAME)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        val format = AudioFormat.Builder()
+            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+            .setSampleRate(SAMPLE_RATE)
+            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+            .build()
+        val track = AudioTrack.Builder()
+            .setAudioAttributes(attributes)
+            .setAudioFormat(format)
+            .setTransferMode(AudioTrack.MODE_STATIC)
+            .setBufferSizeInBytes(samples.size * 2)
+            .build()
+        track.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
+        track.setVolume(0.7f)
+        return track
+    }
+
+    fun playShot() = replay(shot)
+    fun playImpact() = replay(impact)
+
+    private fun replay(track: AudioTrack) {
+        if (released) return
+        runCatching {
+            if (track.playState == AudioTrack.PLAYSTATE_PLAYING) track.stop()
+            track.reloadStaticData()
+            track.play()
+        }
+    }
+
+    fun updateEngine(active: Boolean, speed: Float) {
+        if (released) return
+        if (active) {
+            runCatching {
+                val volume = (0.12f + abs(speed) / 26f * 0.48f).coerceIn(0.12f, 0.6f)
+                engine.setVolume(volume)
+                if (!engineRunning) {
+                    engine.setPlaybackHeadPosition(0)
+                    engine.play()
+                    engineRunning = true
+                }
+            }
+        } else if (engineRunning) {
+            runCatching { engine.pause(); engine.flush() }
+            engineRunning = false
+        }
+    }
+
+    fun pause() {
+        if (engineRunning) runCatching { engine.pause() }
+    }
+
+    fun resume() {
+        // Engine playback is restarted by the render loop when the vehicle is active.
+        engineRunning = false
+    }
+
+    fun release() {
+        if (released) return
+        released = true
+        listOf(shot, impact, engine).forEach { runCatching { it.release() } }
+    }
+
+    private fun shotSamples(): ShortArray = synth(0.13f) { t, duration ->
+        val envelope = (1f - t / duration).coerceAtLeast(0f)
+        val frequency = 145f - 85f * (t / duration)
+        sin(2.0 * PI * frequency * t).toFloat() * envelope * 0.72f
+    }
+
+    private fun impactSamples(): ShortArray = synth(0.19f) { t, duration ->
+        val envelope = (1f - t / duration).coerceAtLeast(0f)
+        val noise = sin(t * 913.0) * 0.42 + sin(t * 1731.0) * 0.25
+        (noise * envelope).toFloat()
+    }
+
+    private fun engineSamples(): ShortArray = synth(0.32f) { t, _ ->
+        (sin(2.0 * PI * 68.0 * t) * 0.32 + sin(2.0 * PI * 136.0 * t) * 0.12).toFloat()
+    }
+
+    private fun synth(seconds: Float, sample: (Double, Double) -> Float): ShortArray {
+        val count = (SAMPLE_RATE * seconds).toInt().coerceAtLeast(1)
+        val result = ShortArray(count)
+        for (i in result.indices) {
+            val t = i.toDouble() / SAMPLE_RATE
+            val value = sample(t, seconds.toDouble()).coerceIn(-1f, 1f)
+            result[i] = (value * Short.MAX_VALUE).toInt().toShort()
+        }
+        return result
+    }
+
+    private companion object {
+        const val SAMPLE_RATE = 22050
+    }
+}
