@@ -138,3 +138,11 @@ This is the foundation prototype, not yet a complete open-world game.
 - Replaced the player, enemy, and practice-target cube heads with rounded UV sphere meshes.
 - Retained the engine-free Kotlin/OpenGL ES 2.0 renderer and all existing gameplay systems.
 - This is a visual upgrade to the prototype blockout, not photorealistic production art: most body, vehicle, and building silhouettes still use primitive geometry and need dedicated detailed meshes and authored texture assets for a genuinely realistic finish.
+
+## Stage 12 — rounded mesh silhouettes
+
+- Replaced the main character's torso, arms, legs and shoes with scaled sphere meshes (ellipsoids) to remove the previous sharp box silhouettes.
+- Applied the same rounded mesh approach to enemy body parts while preserving their existing animation and combat state.
+- Rebuilt the vehicle's main body and cabin as rounded ellipsoid meshes; wheels, lights and smaller trim details remain separate primitives.
+- Kept the procedural material atlas and all previous gameplay systems.
+- This is a low-poly silhouette improvement, not photorealistic vehicle or building modeling. Building shells and several small details still use box primitives; authored high-detail assets, lighting and shadows remain future work.
