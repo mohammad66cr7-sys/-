@@ -40,6 +40,9 @@ The current district is a structural prototype made from simple geometry to esta
 ## Stage 6 status
 The combat layer now consumes a valid weapon shot, resolves the nearest living target using temporary collision spheres, applies armor-adjusted damage, and supports optional ray occluders. This is a deterministic gameplay foundation only: it is not yet wired to touch controls, the camera, rendered projectiles, authored world collision, enemy AI, hit reactions, or sound. Those integrations remain future work.
 
+## Stage 11 status
+A proximity-based interaction layer defines ammunition, medical and equipment caches, a cover position, and a door. It exposes nearest-object detection, one-shot pickups, health/ammo/equipment counters, cover toggling, and door state changes through renderer APIs. Simple colored geometry marks these objects in the current prototype district. This is not yet a finished interaction HUD or production art: the player-facing interaction button, inventory UI, weapon-ammo synchronization, cover movement/aim behavior, door collision/navigation updates, persistence and authored assets remain outstanding.
+
 ## Stage 10 status
 A bounded destruction-state system tracks building integrity and individual facade window health, accepts direct damage and radial explosion damage, and emits capped deterministic debris with simple gravity and lifetime updates. The renderer hides destroyed building shells and broken front-facing window panes and draws debris pieces. This is a foundation only: weapon/explosion input does not yet call these hooks, there are no fracture meshes or glass-shard effects, and debris collision, dust, sound, persistence and device performance testing remain outstanding. Building damage removes the full shell only when health reaches zero; partial structural damage is not yet represented visually.
 
@@ -59,6 +62,7 @@ GitHub Actions runs Android debug compilation on pushes to `project-war` and can
 - [x] Android project foundation and build validation
 - [x] Rendering architecture and 3D camera foundation
 - [x] Connected city-district ground, road and footprint layout
+- [x] Proximity world interaction foundation: pickups, supply counters, cover toggle and door state
 - [ ] Detailed textured modular city art and terrain materials
 - [ ] Collision, navigation and camera obstruction handling
 - [x] Initial touch camera input and switchable first-/third-person controls
