@@ -228,3 +228,9 @@ This is the foundation prototype, not yet a complete open-world game.
 - Ambient traffic and pedestrian positions are treated as transient world activity and are not serialized; they continue as local ambient populations after loading.
 - Existing story, combat, vehicle, enemy, streamed city, lighting, camera, minimap, and touch systems are retained.
 - No tests were run and no APK was built in this intermediate bundle, as requested. A complete project test and the one final APK build remain reserved for the final stage.
+
+## Stage 29 — final validation preparation
+
+- Corrected floating-point type mismatches in the procedural PCM sound synthesis identified by the first final validation run.
+- The correction keeps the generated shot, impact, and engine sound waveforms unchanged in intent while making the sample envelope and frequency calculations consistently use double precision before conversion to PCM.
+- The final Android validation workflow is being rerun from the corrected source. The release APK workflow remains manual-only and will be started after validation succeeds.
