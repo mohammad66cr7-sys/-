@@ -332,7 +332,7 @@ private class CityRenderer : GLSurfaceView.Renderer {
         modelHandle = GLES20.glGetUniformLocation(program, "uModel")
         lightDirectionHandle = GLES20.glGetUniformLocation(program, "uLightDirection")
         ambientStrengthHandle = GLES20.glGetUniformLocation(program, "uAmbientStrength")
-        lampPositionsHandle = GLES20.glGetUniformLocation(program, "uLampPositions")
+        lampPositionsHandle = GLES20.glGetUniformLocation(program, "uLampPositions[0]")
         nightFactorHandle = GLES20.glGetUniformLocation(program, "uNightFactor")
         atlasRectHandle = GLES20.glGetUniformLocation(program, "uAtlasRect")
         textureHandle = GLES20.glGetUniformLocation(program, "uAtlas")
