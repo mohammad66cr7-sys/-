@@ -112,6 +112,8 @@ class GameView(context: Context) : GLSurfaceView(context) {
         return true
     }
 
+    internal fun hudSnapshot(): HudSnapshot = scene.hudSnapshot()
+
     private fun applyDeadZone(value: Float): Float {
         val clamped = value.coerceIn(-1f, 1f)
         return if (kotlin.math.abs(clamped) < 0.08f) 0f else clamped
