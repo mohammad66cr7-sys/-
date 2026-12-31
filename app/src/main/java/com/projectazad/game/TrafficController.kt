@@ -45,13 +45,13 @@ internal class TrafficController {
             }
             initialized = true
         }
-        for (car in cars) {
+        for ((index, car) in cars.withIndex()) {
             if (car.alongX) car.x += car.direction * car.speed * dt
             else car.z += car.direction * car.speed * dt
             val coordinate = if (car.alongX) car.x else car.z
             val center = if (car.alongX) focusX else focusZ
             if (abs(coordinate - center) > 52f) {
-                val respawn = center - car.direction * (42f + (cars.indexOf(car) % 3) * 5f)
+                val respawn = center - car.direction * (42f + (index % 3) * 5f)
                 if (car.alongX) car.x = respawn else car.z = respawn
             }
         }
