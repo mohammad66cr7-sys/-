@@ -645,7 +645,9 @@ private class CityRenderer : GLSurfaceView.Renderer {
         // Keep the pedestrian visible on foot; render the drivable vehicle when occupied.
         drawCombatTargets()
         drawEnemies()
-        if (!missionStatus.completed && missionStatus.phase != MissionPhase.ELIMINATE_HOSTILES) {
+        if (!missionStatus.completed &&
+            missionStatus.phase != MissionPhase.ELIMINATE_HOSTILES &&
+            missionStatus.phase != MissionPhase.CLEAR_PATROL) {
             drawCube(missionStatus.markerX, 1.35f, missionStatus.markerZ,
                 0.75f, 2.7f, 0.75f, 0.95f, 0.72f, 0.12f)
             drawCube(missionStatus.markerX, 2.85f, missionStatus.markerZ,
