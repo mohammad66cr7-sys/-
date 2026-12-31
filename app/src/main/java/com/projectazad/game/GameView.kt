@@ -22,6 +22,7 @@ class GameView(context: Context) : GLSurfaceView(context) {
     private var joystickPointer = INVALID_POINTER
     private var boostPointer = INVALID_POINTER
     private var vehicleTogglePointer = INVALID_POINTER
+    private var firePointer = INVALID_POINTER
     private var joystickOriginX = 0f
     private var joystickOriginY = 0f
 
@@ -50,6 +51,11 @@ class GameView(context: Context) : GLSurfaceView(context) {
                         joystickOriginX = x
                         joystickOriginY = y
                         scene.setMovement(0f, 0f)
+                    }
+                    x > screenWidth * 0.72f && y < screenHeight * 0.34f &&
+                        firePointer == INVALID_POINTER -> {
+                        firePointer = pointerId
+                        scene.setFire(true)
                     }
                     x > screenWidth * 0.72f && boostPointer == INVALID_POINTER -> {
                         boostPointer = pointerId
@@ -86,6 +92,10 @@ class GameView(context: Context) : GLSurfaceView(context) {
                     boostPointer = INVALID_POINTER
                     scene.setBoost(false)
                 }
+                if (releasedId == firePointer) {
+                    firePointer = INVALID_POINTER
+                    scene.setFire(false)
+                }
                 if (releasedId == vehicleTogglePointer) vehicleTogglePointer = INVALID_POINTER
             }
 
@@ -93,8 +103,10 @@ class GameView(context: Context) : GLSurfaceView(context) {
                 joystickPointer = INVALID_POINTER
                 boostPointer = INVALID_POINTER
                 vehicleTogglePointer = INVALID_POINTER
+                firePointer = INVALID_POINTER
                 scene.setMovement(0f, 0f)
                 scene.setBoost(false)
+                scene.setFire(false)
             }
         }
         return true
@@ -114,9 +126,12 @@ private class CityRenderer : GLSurfaceView.Renderer {
     @Volatile private var moveX = 0f
     @Volatile private var moveZ = 0f
     @Volatile private var boost = false
+    @Volatile private var firing = false
 
     private val player = PlayerController()
     private val vehicle = VehicleController()
+    private val weapon = WeaponController()
+    private val combat = CombatController()
     private var program = 0
     private var mvpHandle = 0
     private var positionHandle = 0
@@ -150,6 +165,10 @@ private class CityRenderer : GLSurfaceView.Renderer {
 
     fun setBoost(enabled: Boolean) {
         boost = enabled
+    }
+
+    fun setFire(enabled: Boolean) {
+        firing = enabled
     }
 
     fun toggleVehicle() {
@@ -245,6 +264,11 @@ private class CityRenderer : GLSurfaceView.Renderer {
             vehicle.update(moveX, moveZ, deltaSeconds, boost)
         } else {
             player.update(moveX, moveZ, deltaSeconds, boost)
+            if (firing && weapon.tryFire(deltaSeconds)) {
+                combat.fire(player.x, player.z, player.facingYawDegrees, weapon.range)
+            } else {
+                weapon.update(deltaSeconds)
+            }
         }
         val focusX = if (vehicle.isOccupied) vehicle.x else player.x
         val focusZ = if (vehicle.isOccupied) vehicle.z else player.z
@@ -267,14 +291,39 @@ private class CityRenderer : GLSurfaceView.Renderer {
         drawCityAroundPlayer()
 
         // Keep the pedestrian visible on foot; render the drivable vehicle when occupied.
+        drawCombatTargets()
         if (vehicle.isOccupied) {
             drawVehicle()
         } else {
             drawPlayerCharacter()
+            drawWeapon()
             drawVehicle()
         }
 
         GLES20.glDisableVertexAttribArray(positionHandle)
+    }
+
+    private fun drawCombatTargets() {
+        for (target in combat.targets) {
+            if (!target.isDefeated) {
+                drawCube(target.x, 0.95f, target.z, 0.62f, 1.05f, 0.38f,
+                    0.62f, 0.16f, 0.12f)
+                drawCube(target.x, 1.72f, target.z, 0.42f, 0.42f, 0.42f,
+                    0.82f, 0.63f, 0.48f)
+                drawCube(target.x - 0.13f, 1.78f, target.z - 0.22f, 0.07f, 0.07f, 0.04f,
+                    0.95f, 0.85f, 0.30f)
+                drawCube(target.x + 0.13f, 1.78f, target.z - 0.22f, 0.07f, 0.07f, 0.04f,
+                    0.95f, 0.85f, 0.30f)
+            }
+        }
+    }
+
+    private fun drawWeapon() {
+        val yaw = player.facingYawDegrees
+        drawCharacterPart(0.42f, 1.20f, -0.30f, 0.14f, 0.16f, 0.48f,
+            0f, yaw, 0f, 0.12f, 0.13f, 0.15f)
+        drawCharacterPart(0.42f, 1.20f, -0.57f, 0.10f, 0.10f, 0.12f,
+            0f, yaw, 0f, 0.32f, 0.33f, 0.35f)
     }
 
     private fun drawVehicle() {
