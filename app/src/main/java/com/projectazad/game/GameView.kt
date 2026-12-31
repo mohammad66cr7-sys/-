@@ -855,6 +855,13 @@ private class CityRenderer : GLSurfaceView.Renderer {
                         3.0f, 0.025f, 0.13f, 0.82f, 0.78f, 0.58f, 1)
                 }
 
+                // Sidewalk street lamps, repeated with each streamed block.
+                val lampOffset = GameConfig.CITY_ROAD_WIDTH * 0.5f + 1.25f
+                drawStreetLamp(originX - lampOffset, originZ - lampOffset)
+                drawStreetLamp(originX + lampOffset, originZ - lampOffset)
+                drawStreetLamp(originX - lampOffset, originZ + lampOffset)
+                drawStreetLamp(originX + lampOffset, originZ + lampOffset)
+
                 // Four independently varied buildings per city block.
                 drawCityBuilding(originX - 9.2f, originZ - 9.2f, gridX, gridZ, 0)
                 drawCityBuilding(originX + 9.2f, originZ - 9.2f, gridX, gridZ, 1)
@@ -862,6 +869,15 @@ private class CityRenderer : GLSurfaceView.Renderer {
                 drawCityBuilding(originX + 9.2f, originZ + 9.2f, gridX, gridZ, 3)
             }
         }
+    }
+
+    /** Low-poly sidewalk fixture with a metal post and warm lamp housing. */
+    private fun drawStreetLamp(x: Float, z: Float) {
+        drawCube(x, 1.65f, z, 0.16f, 3.3f, 0.16f, 0.20f, 0.22f, 0.23f, 5)
+        drawCube(x, 3.12f, z + 0.48f, 0.13f, 0.13f, 1.05f, 0.20f, 0.22f, 0.23f, 5)
+        drawCube(x, 3.02f, z + 0.94f, 0.48f, 0.20f, 0.55f, 0.25f, 0.27f, 0.28f, 5)
+        drawCube(x, 2.88f, z + 0.94f, 0.34f, 0.08f, 0.40f, 1.0f, 0.78f, 0.42f, 4)
+        drawCube(x, 0.12f, z, 0.42f, 0.18f, 0.42f, 0.28f, 0.29f, 0.30f, 5)
     }
 
     private fun drawCityBuilding(x: Float, z: Float, gridX: Int, gridZ: Int, lot: Int) {
