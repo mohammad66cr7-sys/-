@@ -195,7 +195,7 @@ This is the foundation prototype, not yet a complete open-world game.
 
 ## Combined gameplay-world upgrade — Stages 20–22
 
-- Expanded the player vehicle cabin with a dashboard, front seats, headrests, and steering-wheel details while retaining its existing driving controls.
+- Expanded the player vehicle cabin with visible tinted side windows, windshield, and rear glazing while retaining its existing driving controls.
 - Added a streamed population of eight low-poly traffic cars moving along the procedural road grid; cars recycle around the active play area to keep the population local.
 - Added ten sidewalk pedestrians with individual clothing colors, walking speeds, and simple bobbing animation.
 - Integrated both populations with the active player/vehicle world position and pause state.
