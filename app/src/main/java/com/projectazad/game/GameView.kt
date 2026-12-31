@@ -928,11 +928,11 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
     private fun drawWeapon() {
         val yaw = player.facingYawDegrees
         // Rigid firearm components use box geometry, not the soft body mesh.
-        drawWeaponPart(0.42f, 1.22f, -0.34f, 0.15f, 0.13f, 0.42f, yaw, 0.105f, 0.115f, 0.13f)
-        drawWeaponPart(0.42f, 1.16f, -0.28f, 0.105f, 0.20f, 0.16f, yaw, 0.075f, 0.082f, 0.09f)
-        drawWeaponPart(0.42f, 1.23f, -0.58f, 0.075f, 0.075f, 0.16f, yaw, 0.045f, 0.048f, 0.052f)
-        drawWeaponPart(0.42f, 1.31f, -0.34f, 0.07f, 0.035f, 0.12f, yaw, 0.035f, 0.038f, 0.04f)
-        drawWeaponPart(0.42f, 1.10f, -0.27f, 0.12f, 0.23f, 0.14f, yaw, 0.075f, 0.065f, 0.055f)
+        drawWeaponPart(0.42f, 1.22f, 0.34f, 0.15f, 0.13f, 0.42f, yaw, 0.105f, 0.115f, 0.13f)
+        drawWeaponPart(0.42f, 1.16f, 0.28f, 0.105f, 0.20f, 0.16f, yaw, 0.075f, 0.082f, 0.09f)
+        drawWeaponPart(0.42f, 1.23f, 0.58f, 0.075f, 0.075f, 0.16f, yaw, 0.045f, 0.048f, 0.052f)
+        drawWeaponPart(0.42f, 1.31f, 0.34f, 0.07f, 0.035f, 0.12f, yaw, 0.035f, 0.038f, 0.04f)
+        drawWeaponPart(0.42f, 1.10f, 0.27f, 0.12f, 0.23f, 0.14f, yaw, 0.075f, 0.065f, 0.055f)
     }
 
     private fun drawWeaponPart(localX: Float, localY: Float, localZ: Float,
@@ -1356,7 +1356,7 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
         drawCharacterPart(0f, 1.55f + bob, 0f, 0.16f, 0.20f, 0.16f,
             0f, yaw, 0f, 0.72f, 0.48f, 0.34f)
 
-        // Head, ears, hair, nose and eyes face the character's forward (-Z) direction.
+        // The player faces local +Z, matching movement yaw and the follow camera.
         drawCharacterPart(0f, 1.76f + bob, 0f, 0.31f, 0.37f, 0.29f,
             0f, yaw, 0f, 0.78f, 0.57f, 0.42f)
         drawCharacterPart(0f, 1.94f + bob, 0.018f, 0.33f, 0.15f, 0.30f,
@@ -1365,11 +1365,11 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
             0f, yaw, 0f, 0.70f, 0.48f, 0.36f)
         drawCharacterPart(0.17f, 1.77f + bob, 0f, 0.065f, 0.12f, 0.09f,
             0f, yaw, 0f, 0.70f, 0.48f, 0.36f)
-        drawCharacterPart(-0.075f, 1.81f + bob, -0.137f, 0.045f, 0.035f, 0.025f,
+        drawCharacterPart(-0.075f, 1.81f + bob, 0.137f, 0.045f, 0.035f, 0.025f,
             0f, yaw, 0f, 0.035f, 0.028f, 0.022f)
-        drawCharacterPart(0.075f, 1.81f + bob, -0.137f, 0.045f, 0.035f, 0.025f,
+        drawCharacterPart(0.075f, 1.81f + bob, 0.137f, 0.045f, 0.035f, 0.025f,
             0f, yaw, 0f, 0.035f, 0.028f, 0.022f)
-        drawCharacterPart(0f, 1.74f + bob, -0.15f, 0.055f, 0.075f, 0.055f,
+        drawCharacterPart(0f, 1.74f + bob, 0.15f, 0.055f, 0.075f, 0.055f,
             0f, yaw, 0f, 0.72f, 0.49f, 0.36f)
 
         // Separate upper/lower arms and hands preserve a readable jointed silhouette.
