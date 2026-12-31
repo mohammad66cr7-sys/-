@@ -4,6 +4,11 @@ import android.content.Context
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.opengl.Matrix
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.opengl.GLUtils
 import android.view.MotionEvent
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -169,6 +174,10 @@ private class CityRenderer : GLSurfaceView.Renderer {
     private var mvpHandle = 0
     private var positionHandle = 0
     private var colorHandle = 0
+    private var uvHandle = 0
+    private var atlasRectHandle = 0
+    private var textureHandle = 0
+    private var materialAtlas = 0
     private val projection = FloatArray(16)
     private val view = FloatArray(16)
     private val model = FloatArray(16)
@@ -179,6 +188,7 @@ private class CityRenderer : GLSurfaceView.Renderer {
         false, 4, 0, false, 0f, 100f, "FIRST CONTACT", "Reach the contact point", 0, false, 0f, 11f)
     fun hudSnapshot(): HudSnapshot = hud
     private lateinit var vertices: FloatBuffer
+    private val atlasRect = FloatArray(4)
 
     private val cube = floatArrayOf(
         -0.5f,-0.5f, 0.5f,  0.5f,-0.5f, 0.5f,  0.5f, 0.5f, 0.5f,
@@ -243,12 +253,24 @@ private class CityRenderer : GLSurfaceView.Renderer {
         val vertexSource = """
             uniform mat4 uMvp;
             attribute vec3 aPosition;
-            void main() { gl_Position = uMvp * vec4(aPosition, 1.0); }
+            attribute vec2 aUv;
+            varying vec2 vUv;
+            void main() {
+                vUv = aUv;
+                gl_Position = uMvp * vec4(aPosition, 1.0);
+            }
         """.trimIndent()
         val fragmentSource = """
             precision mediump float;
             uniform vec4 uColor;
-            void main() { gl_FragColor = uColor; }
+            uniform sampler2D uAtlas;
+            uniform vec4 uAtlasRect;
+            varying vec2 vUv;
+            void main() {
+                vec2 uv = uAtlasRect.xy + fract(vUv * uAtlasRect.zw) * uAtlasRect.zw;
+                vec4 texel = texture2D(uAtlas, uv);
+                gl_FragColor = vec4(texel.rgb * uColor.rgb, uColor.a);
+            }
         """.trimIndent()
 
         val vertexShader = compileShader(GLES20.GL_VERTEX_SHADER, vertexSource)
@@ -272,11 +294,115 @@ private class CityRenderer : GLSurfaceView.Renderer {
         mvpHandle = GLES20.glGetUniformLocation(program, "uMvp")
         colorHandle = GLES20.glGetUniformLocation(program, "uColor")
         positionHandle = GLES20.glGetAttribLocation(program, "aPosition")
+        uvHandle = GLES20.glGetAttribLocation(program, "aUv")
+        atlasRectHandle = GLES20.glGetUniformLocation(program, "uAtlasRect")
+        textureHandle = GLES20.glGetUniformLocation(program, "uAtlas")
 
-        vertices = ByteBuffer.allocateDirect(cube.size * Float.SIZE_BYTES)
+        val interleaved = buildCubeVertexData(cube)
+        vertices = ByteBuffer.allocateDirect(interleaved.size * Float.SIZE_BYTES)
             .order(ByteOrder.nativeOrder())
             .asFloatBuffer()
-        vertices.put(cube).position(0)
+        vertices.put(interleaved).position(0)
+        materialAtlas = createMaterialAtlas()
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, materialAtlas)
+        GLES20.glUniform1i(textureHandle, 0)
+    }
+
+    private fun buildCubeVertexData(source: FloatArray): FloatArray {
+        val result = FloatArray(source.size / 3 * 5)
+        for (face in 0 until 6) {
+            val base = face * 18
+            val ax = source[base]; val ay = source[base + 1]; val az = source[base + 2]
+            val bx = source[base + 3]; val by = source[base + 4]; val bz = source[base + 5]
+            val cx = source[base + 6]; val cy = source[base + 7]; val cz = source[base + 8]
+            val ux = bx - ax; val uy = by - ay; val uz = bz - az
+            val vx = cx - ax; val vy = cy - ay; val vz = cz - az
+            val nx = kotlin.math.abs(uy * vz - uz * vy)
+            val ny = kotlin.math.abs(uz * vx - ux * vz)
+            val nz = kotlin.math.abs(ux * vy - uy * vx)
+            for (vertex in 0 until 6) {
+                val sourceIndex = base + vertex * 3
+                val x = source[sourceIndex]; val y = source[sourceIndex + 1]; val z = source[sourceIndex + 2]
+                val u: Float
+                val v: Float
+                if (nx >= ny && nx >= nz) { u = z + 0.5f; v = y + 0.5f }
+                else if (ny >= nx && ny >= nz) { u = x + 0.5f; v = z + 0.5f }
+                else { u = x + 0.5f; v = y + 0.5f }
+                val out = (face * 6 + vertex) * 5
+                result[out] = x; result[out + 1] = y; result[out + 2] = z
+                result[out + 3] = u; result[out + 4] = v
+            }
+        }
+        return result
+    }
+
+    /**
+     * Small procedural texture atlas: asphalt, concrete, plaster, glass,
+     * fabric and painted metal. Generated locally, so no network assets are needed.
+     */
+    private fun createMaterialAtlas(): Int {
+        val tile = 128
+        val bitmap = Bitmap.createBitmap(tile * 3, tile * 2, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val bases = intArrayOf(
+            Color.rgb(48, 51, 54), Color.rgb(145, 140, 128), Color.rgb(174, 163, 145),
+            Color.rgb(48, 91, 111), Color.rgb(74, 83, 96), Color.rgb(105, 112, 119)
+        )
+        for (material in 0..5) {
+            val ox = (material % 3) * tile
+            val oy = (material / 3) * tile
+            paint.color = bases[material]
+            canvas.drawRect(ox.toFloat(), oy.toFloat(), (ox + tile).toFloat(), (oy + tile).toFloat(), paint)
+            val random = java.util.Random(9173L + material * 997L)
+            for (i in 0 until 520) {
+                val px = ox + random.nextInt(tile)
+                val py = oy + random.nextInt(tile)
+                val shade = (random.nextInt(38) - 19)
+                val base = bases[material]
+                val red = (Color.red(base) + shade).coerceIn(0, 255)
+                val green = (Color.green(base) + shade).coerceIn(0, 255)
+                val blue = (Color.blue(base) + shade).coerceIn(0, 255)
+                paint.color = Color.argb(255, red, green, blue)
+                paint.strokeWidth = if (material == 0) 2f else 1.2f
+                if (material == 0) canvas.drawLine(px.toFloat(), py.toFloat(),
+                    px + random.nextInt(13).toFloat(), py + random.nextInt(8).toFloat(), paint)
+                else canvas.drawCircle(px.toFloat(), py.toFloat(), 0.7f + random.nextFloat() * 1.8f, paint)
+            }
+            if (material == 1 || material == 2) {
+                paint.color = Color.argb(55, 45, 42, 38)
+                paint.strokeWidth = 2f
+                for (line in 1..5) canvas.drawLine(ox.toFloat(), (oy + line * 22).toFloat(),
+                    (ox + tile).toFloat(), (oy + line * 22).toFloat(), paint)
+            }
+            if (material == 3) {
+                paint.color = Color.argb(100, 160, 210, 225)
+                for (line in 0..3) canvas.drawLine((ox + line * 34).toFloat(), oy.toFloat(),
+                    (ox + line * 34 + 24).toFloat(), (oy + tile).toFloat(), paint)
+            }
+        }
+        val ids = IntArray(1)
+        GLES20.glGenTextures(1, ids, 0)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, ids[0])
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+        GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
+        bitmap.recycle()
+        return ids[0]
+    }
+
+    private fun setMaterial(material: Int) {
+        val index = material.coerceIn(0, 5)
+        val tileU = 1f / 3f
+        val tileV = 1f / 2f
+        atlasRect[0] = (index % 3) * tileU + 0.002f
+        atlasRect[1] = (index / 3) * tileV + 0.002f
+        atlasRect[2] = tileU - 0.004f
+        atlasRect[3] = tileV - 0.004f
+        GLES20.glUniform4fv(atlasRectHandle, 1, atlasRect, 0)
     }
 
     private fun compileShader(type: Int, source: String): Int {
@@ -363,9 +489,15 @@ private class CityRenderer : GLSurfaceView.Renderer {
         )
 
         GLES20.glUseProgram(program)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, materialAtlas)
+        GLES20.glUniform1i(textureHandle, 0)
         vertices.position(0)
         GLES20.glEnableVertexAttribArray(positionHandle)
-        GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 3 * Float.SIZE_BYTES, vertices)
+        GLES20.glEnableVertexAttribArray(uvHandle)
+        GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 5 * Float.SIZE_BYTES, vertices)
+        vertices.position(3)
+        GLES20.glVertexAttribPointer(uvHandle, 2, GLES20.GL_FLOAT, false, 5 * Float.SIZE_BYTES, vertices)
 
         // Stream a deterministic 5x5 neighborhood around the player.
         drawCityAroundPlayer()
@@ -388,6 +520,7 @@ private class CityRenderer : GLSurfaceView.Renderer {
         }
 
         GLES20.glDisableVertexAttribArray(positionHandle)
+        GLES20.glDisableVertexAttribArray(uvHandle)
     }
 
     /**
@@ -477,8 +610,10 @@ private class CityRenderer : GLSurfaceView.Renderer {
         baseX: Float, baseZ: Float,
         localX: Float, localY: Float, localZ: Float,
         sx: Float, sy: Float, sz: Float, yaw: Float,
-        red: Float, green: Float, blue: Float
+        red: Float, green: Float, blue: Float,
+        material: Int = 4
     ) {
+        setMaterial(material)
         Matrix.setIdentityM(model, 0)
         Matrix.translateM(model, 0, baseX, 0f, baseZ)
         Matrix.rotateM(model, 0, yaw, 0f, 1f, 0f)
@@ -536,8 +671,10 @@ private class CityRenderer : GLSurfaceView.Renderer {
     private fun drawVehiclePart(
         x: Float, y: Float, z: Float,
         sx: Float, sy: Float, sz: Float, yaw: Float,
-        red: Float, green: Float, blue: Float
+        red: Float, green: Float, blue: Float,
+        material: Int = 5
     ) {
+        setMaterial(material)
         Matrix.setIdentityM(model, 0)
         Matrix.translateM(model, 0, x, y, z)
         Matrix.rotateM(model, 0, yaw, 0f, 1f, 0f)
@@ -689,8 +826,10 @@ private class CityRenderer : GLSurfaceView.Renderer {
     private fun drawCube(
         x: Float, y: Float, z: Float,
         sx: Float, sy: Float, sz: Float,
-        r: Float, g: Float, b: Float
+        r: Float, g: Float, b: Float,
+        material: Int = 2
     ) {
+        setMaterial(material)
         Matrix.setIdentityM(model, 0)
         Matrix.translateM(model, 0, x, y, z)
         Matrix.scaleM(model, 0, sx, sy, sz)
