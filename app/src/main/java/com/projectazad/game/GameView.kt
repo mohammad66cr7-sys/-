@@ -973,6 +973,15 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
         drawWeaponPart(0.42f, 1.23f, 0.58f, 0.075f, 0.075f, 0.16f, yaw, 0.045f, 0.048f, 0.052f)
         drawWeaponPart(0.42f, 1.31f, 0.34f, 0.07f, 0.035f, 0.12f, yaw, 0.035f, 0.038f, 0.04f)
         drawWeaponPart(0.42f, 1.10f, 0.27f, 0.12f, 0.23f, 0.14f, yaw, 0.075f, 0.065f, 0.055f)
+        // Trigger guard, trigger, magazine floor plate and rear sight add readable firearm detail.
+        drawWeaponPart(0.42f, 1.055f, 0.39f, 0.12f, 0.035f, 0.20f,
+            yaw, 0.045f, 0.048f, 0.052f)
+        drawWeaponPart(0.42f, 1.075f, 0.36f, 0.035f, 0.09f, 0.045f,
+            yaw, 0.055f, 0.058f, 0.062f)
+        drawWeaponPart(0.42f, 0.985f, 0.27f, 0.13f, 0.035f, 0.15f,
+            yaw, 0.035f, 0.038f, 0.041f)
+        drawWeaponPart(0.42f, 1.315f, 0.16f, 0.10f, 0.035f, 0.055f,
+            yaw, 0.055f, 0.058f, 0.061f)
     }
 
     private fun drawWeaponPart(localX: Float, localY: Float, localZ: Float,
@@ -1043,13 +1052,14 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
 
     /** Draw four metallic spokes on the visible outer face of a wheel. */
     private fun drawVehicleWheelDetail(
-        x: Float, z: Float, localX: Float, localZ: Float, yaw: Float, spinDegrees: Float
+        x: Float, z: Float, localX: Float, localZ: Float, yaw: Float, spinDegrees: Float,
+        wheelCenterY: Float = 0.38f
     ) {
         for (spoke in 0 until 4) {
             Matrix.setIdentityM(model, 0)
             Matrix.translateM(model, 0, x, 0f, z)
             Matrix.rotateM(model, 0, yaw, 0f, 1f, 0f)
-            Matrix.translateM(model, 0, localX, 0.38f, localZ)
+            Matrix.translateM(model, 0, localX, wheelCenterY, localZ)
             Matrix.rotateM(model, 0, spinDegrees + spoke * 90f, 1f, 0f, 0f)
             Matrix.scaleM(model, 0, 0.055f, 0.22f, 0.065f)
             setMaterial(5)
@@ -1109,7 +1119,29 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
                 0.95f, 0.86f, 0.62f)
             drawVehicleLocalPart(car.x, car.z, 0f, -1.55f, 0.45f, 0.78f, 0.12f, 0.07f, yaw,
                 0.70f, 0.035f, 0.03f)
+            // Spokes rotate with each ambient car's signed lane speed.
+            val trafficWheelSpin = car.direction * car.speed * 115f
+            for (side in floatArrayOf(-1f, 1f)) {
+                drawVehicleWheelDetail(car.x, car.z, side * 0.91f, -0.92f, yaw,
+                    trafficWheelSpin, 0.32f)
+                drawVehicleWheelDetail(car.x, car.z, side * 0.91f, 0.92f, yaw,
+                    trafficWheelSpin, 0.32f)
+            }
         }
+    }
+
+    private fun drawPedestrianPart(
+        person: PedestrianAgent, localX: Float, localY: Float, localZ: Float,
+        sx: Float, sy: Float, sz: Float, swingDegrees: Float, yaw: Float,
+        red: Float, green: Float, blue: Float
+    ) {
+        Matrix.setIdentityM(model, 0)
+        Matrix.translateM(model, 0, person.x, 0f, person.z)
+        Matrix.rotateM(model, 0, yaw, 0f, 1f, 0f)
+        Matrix.translateM(model, 0, localX, localY, localZ)
+        Matrix.rotateM(model, 0, swingDegrees, 1f, 0f, 0f)
+        Matrix.scaleM(model, 0, sx * 0.5f, sy * 0.5f, sz * 0.5f)
+        drawAnatomicalMesh(red, green, blue, 4)
     }
 
     /** Render pedestrians as animated rounded low-poly characters. */
@@ -1123,10 +1155,20 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
                 person.red, person.green, person.blue, 4)
             drawWorldAnatomical(person.x, 1.52f + bob, person.z, 0.25f, 0.29f, 0.24f,
                 0.76f, 0.57f, 0.43f, 4)
-            drawWorldAnatomical(person.x - 0.13f, 0.48f, person.z, 0.17f, 0.55f, 0.18f,
-                0.12f, 0.13f, 0.16f, 4)
-            drawWorldAnatomical(person.x + 0.13f, 0.48f, person.z, 0.17f, 0.55f, 0.18f,
-                0.12f, 0.13f, 0.16f, 4)
+            val pedestrianYaw = if (person.alongX) {
+                if (person.direction > 0f) 90f else -90f
+            } else if (person.direction > 0f) 0f else 180f
+            val stride = kotlin.math.sin(person.phase) * 24f
+            for (side in floatArrayOf(-1f, 1f)) {
+                val legSwing = if (side < 0f) stride else -stride
+                drawPedestrianPart(person, side * 0.13f, 0.62f, 0f,
+                    0.16f, 0.39f, 0.17f, legSwing, pedestrianYaw, 0.12f, 0.13f, 0.16f)
+                drawPedestrianPart(person, side * 0.13f, 0.31f, -0.025f,
+                    0.13f, 0.30f, 0.15f, legSwing * 0.55f, pedestrianYaw, 0.10f, 0.11f, 0.14f)
+                drawPedestrianPart(person, side * 0.29f, 1.30f + bob, 0f,
+                    0.13f, 0.34f, 0.14f, -legSwing * 0.62f, pedestrianYaw,
+                    person.red * 0.82f, person.green * 0.82f, person.blue * 0.82f)
+            }
         }
     }
 
