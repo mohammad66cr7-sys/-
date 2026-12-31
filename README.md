@@ -146,3 +146,12 @@ This is the foundation prototype, not yet a complete open-world game.
 - Rebuilt the vehicle's main body and cabin as rounded ellipsoid meshes; wheels, lights and smaller trim details remain separate primitives.
 - Kept the procedural material atlas and all previous gameplay systems.
 - This is a low-poly silhouette improvement, not photorealistic vehicle or building modeling. Building shells and several small details still use box primitives; authored high-detail assets, lighting and shadows remain future work.
+
+## Stage 13 — city facade and vehicle detail pass
+
+- Added framed facade windows with dark surrounds, inset glass, and projecting sills.
+- Added ground-floor entrance details, doorway surround, canopy, and entrance step to generated buildings.
+- Added facade pilasters, roof parapet trim, and rooftop utility housings to reduce the repeated plain-box appearance.
+- Replaced the vehicle's four block-shaped wheels with rounded mesh wheels while retaining the existing vehicle controls and body details.
+- Kept the streamed city generation deterministic and preserved previous gameplay features.
+- This remains procedural low-poly architecture and vehicle detailing; it is not a photorealistic asset pack or a full lighting/shadow renderer.
