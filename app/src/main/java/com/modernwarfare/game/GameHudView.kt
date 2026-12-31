@@ -18,8 +18,11 @@ internal class GameHudView(context: Context, private val onInteract: () -> Unit)
     private var prompt = "در حال جست‌وجوی محیط..."
     private var message = "برای تغییر دید، روی صفحه ضربه بزن"
     private var cover = false
+    private var missionTitle = "عملیات سپیده‌دم"
+    private var missionObjective = "در حال آماده‌سازی ماموریت"
+    private var missionStatus = MissionStatus.ACTIVE
 
-    fun update(supplies: PlayerSupplies, nearby: WorldObject?, resultMessage: String? = null, inCover: Boolean = cover) {
+    fun update(supplies: PlayerSupplies, nearby: WorldObject?, resultMessage: String? = null, inCover: Boolean = cover, mission: MissionSnapshot? = null) {
         health = supplies.health.coerceIn(0, 100)
         reserveAmmo = supplies.reserveAmmo.coerceAtLeast(0)
         equipment = supplies.equipmentCharges.coerceAtLeast(0)
@@ -33,6 +36,11 @@ internal class GameHudView(context: Context, private val onInteract: () -> Unit)
             null -> "چیزی برای تعامل نزدیک نیست"
         }
         if (resultMessage != null) message = resultMessage
+        if (mission != null) {
+            missionTitle = mission.title
+            missionObjective = "${mission.objectiveIndex}/${mission.objectiveCount}  ${mission.objectiveTitle}"
+            missionStatus = mission.status
+        }
         invalidate()
     }
 
@@ -54,6 +62,15 @@ internal class GameHudView(context: Context, private val onInteract: () -> Unit)
         canvas.drawRoundRect(bar, 4f * s, 4f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (health < 30) 0xFFE34B43.toInt() else 0xFF65B86A.toInt() })
         canvas.drawText("مهمات ذخیره: $reserveAmmo     تجهیزات: $equipment", left + 12f * s, top + 60f * s, small)
         canvas.drawText(if (cover) "وضعیت: در پوشش" else "وضعیت: آزاد", left + 12f * s, top + 76f * s, small)
+        val missionY = top + 98f * s
+        canvas.drawRoundRect(left, missionY, left + width, missionY + 55f * s, 10f * s, 10f * s, panel)
+        canvas.drawText(missionTitle, left + 12f * s, missionY + 21f * s, text)
+        val statusText = when (missionStatus) {
+            MissionStatus.COMPLETED -> "ماموریت کامل شد"
+            MissionStatus.FAILED -> "ماموریت شکست خورد"
+            else -> missionObjective
+        }
+        canvas.drawText(statusText, left + 12f * s, missionY + 42f * s, small)
 
         val bw = 174f * s
         val bh = 54f * s
