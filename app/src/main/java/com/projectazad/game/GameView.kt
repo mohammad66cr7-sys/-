@@ -154,7 +154,9 @@ internal data class HudSnapshot(
     val missionReward: Int, val missionComplete: Boolean,
     val missionMarkerX: Float, val missionMarkerZ: Float,
     val worldX: Float = 0f, val worldZ: Float = 0f, val headingDegrees: Float = 0f,
-    val enemyPositions: List<Pair<Float, Float>> = emptyList()
+    val enemyPositions: List<Pair<Float, Float>> = emptyList(),
+    val trafficCount: Int = 0,
+    val pedestrianCount: Int = 0
 )
 
 private class CityRenderer : GLSurfaceView.Renderer {
