@@ -28,7 +28,12 @@ internal class EnemyController {
     var defeatedCount: Int = 0
         private set
 
-    fun update(playerX: Float, playerZ: Float, dtSeconds: Float) {
+    fun update(
+        playerX: Float,
+        playerZ: Float,
+        dtSeconds: Float,
+        isBlocked: (Float, Float) -> Boolean = { _, _ -> false }
+    ) {
         val dt = dtSeconds.coerceIn(0f, GameConfig.MAX_FRAME_DELTA_SECONDS)
         for (enemy in enemies) {
             if (enemy.isDefeated) continue
@@ -49,8 +54,26 @@ internal class EnemyController {
                     val step = (distance - GameConfig.ENEMY_ATTACK_RANGE * 0.8f)
                         .coerceAtLeast(0f).coerceAtMost(GameConfig.ENEMY_MOVE_SPEED * dt)
                     if (distance > 0.001f) {
-                        enemy.x += dx / distance * step
-                        enemy.z += dz / distance * step
+                        val dirX = dx / distance
+                        val dirZ = dz / distance
+                        val nextX = enemy.x + dirX * step
+                        val nextZ = enemy.z + dirZ * step
+                        if (!isBlocked(nextX, nextZ)) {
+                            enemy.x = nextX
+                            enemy.z = nextZ
+                        } else {
+                            // Try either side of the obstacle, then choose the clearer detour.
+                            val sideX = -dirZ
+                            val sideZ = dirX
+                            val leftX = enemy.x + (dirX * 0.25f + sideX * 0.97f) * step
+                            val leftZ = enemy.z + (dirZ * 0.25f + sideZ * 0.97f) * step
+                            val rightX = enemy.x + (dirX * 0.25f - sideX * 0.97f) * step
+                            val rightZ = enemy.z + (dirZ * 0.25f - sideZ * 0.97f) * step
+                            when {
+                                !isBlocked(leftX, leftZ) -> { enemy.x = leftX; enemy.z = leftZ }
+                                !isBlocked(rightX, rightZ) -> { enemy.x = rightX; enemy.z = rightZ }
+                            }
+                        }
                     }
                 }
                 EnemyState.ATTACK -> if (enemy.attackCooldown <= 0f) {
