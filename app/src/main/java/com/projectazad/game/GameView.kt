@@ -535,8 +535,6 @@ private class CityRenderer : GLSurfaceView.Renderer {
                 .coerceIn(0f, GameConfig.MAX_FRAME_DELTA_SECONDS)
         lastFrameNanos = now
         if (!gamePaused) worldTimeSeconds = (worldTimeSeconds + deltaSeconds) % DAY_CYCLE_SECONDS
-        updateDayNightLighting()
-        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
 
         if (!gamePaused && vehicle.isOccupied) {
             vehicle.update(moveX, moveZ, deltaSeconds, boost)
@@ -588,6 +586,8 @@ private class CityRenderer : GLSurfaceView.Renderer {
         )
 
         GLES20.glUseProgram(program)
+        updateDayNightLighting()
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, materialAtlas)
         GLES20.glUniform1i(textureHandle, 0)
