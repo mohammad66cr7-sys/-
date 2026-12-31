@@ -818,18 +818,17 @@ private class CityRenderer : GLSurfaceView.Renderer {
         drawVehicleRoundedPart(x, 0.58f, z, 2.05f, 0.72f, 3.65f, yaw, 0.72f, 0.12f, 0.08f)
         drawVehicleRoundedPart(x, 1.12f, z - 0.12f, 1.72f, 0.72f, 1.75f, yaw, 0.18f, 0.30f, 0.42f)
         drawVehiclePart(x, 1.52f, z - 0.12f, 1.45f, 0.08f, 1.48f, yaw, 0.12f, 0.18f, 0.23f)
-        // Cabin interior: dashboard, front seats, headrests and steering wheel.
-        drawVehiclePart(x, 1.02f, z - 0.78f, 1.48f, 0.12f, 0.28f, yaw, 0.08f, 0.10f, 0.12f)
+        // Dark tinted window panels and windshield framing make the cabin legible.
         for (side in floatArrayOf(-1f, 1f)) {
-            drawVehicleRoundedPart(x + side * 0.43f, 0.93f, z + 0.22f,
-                0.48f, 0.24f, 0.52f, yaw, 0.09f, 0.10f, 0.12f)
-            drawVehiclePart(x + side * 0.43f, 1.20f, z + 0.48f,
-                0.42f, 0.48f, 0.12f, yaw, 0.08f, 0.09f, 0.11f)
+            drawVehiclePart(x + side * 0.86f, 1.18f, z - 0.16f, 0.055f, 0.34f, 0.88f,
+                yaw, 0.055f, 0.12f, 0.16f)
+            drawVehiclePart(x + side * 0.90f, 1.18f, z - 0.16f, 0.035f, 0.40f, 0.96f,
+                yaw, 0.12f, 0.15f, 0.17f)
         }
-        drawVehiclePart(x + 0.53f, 1.18f, z - 0.80f, 0.12f, 0.42f, 0.12f,
-            yaw, 0.07f, 0.08f, 0.09f)
-        drawVehiclePart(x + 0.53f, 1.40f, z - 0.80f, 0.34f, 0.07f, 0.07f,
-            yaw, 0.07f, 0.08f, 0.09f)
+        drawVehiclePart(x, 1.18f, z - 1.00f, 1.18f, 0.36f, 0.055f,
+            yaw, 0.06f, 0.13f, 0.17f)
+        drawVehiclePart(x, 1.18f, z + 0.76f, 1.18f, 0.30f, 0.055f,
+            yaw, 0.07f, 0.12f, 0.15f)
         // Front grille, bumpers, mirrors and window pillars.
         drawVehiclePart(x, 0.48f, z - 1.88f, 0.92f, 0.20f, 0.10f, yaw, 0.12f, 0.13f, 0.14f)
         drawVehiclePart(x, 0.42f, z + 1.88f, 1.35f, 0.18f, 0.10f, yaw, 0.16f, 0.17f, 0.18f)
