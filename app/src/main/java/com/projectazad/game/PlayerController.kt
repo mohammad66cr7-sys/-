@@ -29,6 +29,11 @@ internal class PlayerController {
     val bodyBob: Float
         get() = if (isMoving) kotlin.math.abs(sin(gaitPhase * 2f)) * 0.055f else 0f
 
+    fun setPosition(newX: Float, newZ: Float) {
+        x = newX
+        z = newZ
+    }
+
     fun update(horizontal: Float, vertical: Float, deltaSeconds: Float, boosted: Boolean) {
         val dt = deltaSeconds.coerceIn(0f, GameConfig.MAX_FRAME_DELTA_SECONDS)
         val inputX = horizontal.coerceIn(-1f, 1f)
