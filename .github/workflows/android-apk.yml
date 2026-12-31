@@ -1,8 +1,7 @@
 name: Build PROJECT AZAD APK
 
 on:
-  push:
-    branches: [ main, master ]
+  # APK creation is intentionally manual and reserved for the final release stage.
   workflow_dispatch:
 
 jobs:
@@ -20,10 +19,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK
-        run: gradle assembleDebug
+      - name: Build release APK
+        run: gradle assembleRelease
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: project-azad-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: project-azad-release-apk
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
