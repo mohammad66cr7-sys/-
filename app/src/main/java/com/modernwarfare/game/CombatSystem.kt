@@ -29,11 +29,13 @@ data class CombatRay(val origin: CombatVec3, val direction: CombatVec3) {
 /** A target is represented by a collision sphere until authored collision meshes are integrated. */
 class CombatTarget(
     val id: String,
-    val center: CombatVec3,
+    center: CombatVec3,
     val radius: Float,
     maxHealth: Float,
     armor: Float = 0f
 ) {
+    var center: CombatVec3 = center
+        private set
     var health: Float = maxHealth
         private set
     val maxHealth: Float = maxHealth
@@ -46,6 +48,8 @@ class CombatTarget(
         require(maxHealth > 0f && maxHealth.isFinite())
         require(armor >= 0f && armor.isFinite())
     }
+
+    internal fun moveTo(position: CombatVec3) { center = position }
 
     internal fun applyDamage(amount: Float): Float {
         if (!isAlive || amount <= 0f) return 0f
