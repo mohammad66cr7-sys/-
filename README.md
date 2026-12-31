@@ -40,11 +40,14 @@ The current district is a structural prototype made from simple geometry to esta
 ## Stage 6 status
 The combat layer now consumes a valid weapon shot, resolves the nearest living target using temporary collision spheres, applies armor-adjusted damage, and supports optional ray occluders. This is a deterministic gameplay foundation only: it is not yet wired to touch controls, the camera, rendered projectiles, authored world collision, enemy AI, hit reactions, or sound. Those integrations remain future work.
 
+## Stage 14 status
+A Persian radio controller now presents command dialogue and operational updates. The first briefing is shown when the renderer starts; reaching the rally point and collecting the specified supply cache trigger follow-up commander messages, while mission completion/failure produces corresponding radio lines. Warning and critical message APIs are available for later encounter scripting. The HUD displays the active speaker and subtitle with priority styling. This is text-based radio presentation only: no recorded voice acting, radio filtering, spatial audio, branching dialogue choices, subtitle localization options, or authored mission cutscenes are included yet.
+
 ## Stage 13 status
 A deterministic campaign mission controller now defines the first Persian mission, «عملیات سپیده‌دم», with ordered rally-point, supply-cache interaction, and extraction objectives. Player position automatically advances location objectives, and the interaction system reports the matching supply-cache interaction. The HUD displays the mission title and current objective/status. Elimination events and mission failure APIs are exposed for later combat/encounter integration; no enemy-elimination objective is currently active because combat targets are not yet connected to campaign scripting. Mission progress is in-memory only and does not persist across app restarts.
 
 ## Stage 12 status
-A Persian HUD overlay now displays player health with a bar, reserve ammunition, equipment charges, cover state, contextual nearby-object prompts and interaction feedback. The on-screen interaction button invokes the world interaction system, while a lightweight refresh loop updates proximity prompts and supplies. The overlay is a native Android Canvas view layered over the OpenGL surface. It is an initial functional HUD, not a final visual design; weapon magazine synchronization, mission objective display, minimap, reticle, accessibility scaling and device layout testing remain future work.
+A Persian HUD overlay now displays player health with a bar, reserve ammunition, equipment charges, cover state, contextual nearby-object prompts and interaction feedback. The on-screen interaction button invokes the world interaction system, while a lightweight refresh loop updates proximity prompts and supplies. The overlay is a native Android Canvas view layered over the OpenGL surface. It is an initial functional HUD, not a final visual design; weapon magazine synchronization, minimap, reticle, accessibility scaling and device layout testing remain future work.
 
 ## Stage 11 status
 A proximity-based interaction layer defines ammunition, medical and equipment caches, a cover position, and a door. It exposes nearest-object detection, one-shot pickups, health/ammo/equipment counters, cover toggling, and door state changes through renderer APIs. Simple colored geometry marks these objects in the current prototype district. This is not yet a finished interaction HUD or production art: the player-facing interaction button, inventory UI, weapon-ammo synchronization, cover movement/aim behavior, door collision/navigation updates, persistence and authored assets remain outstanding.
@@ -88,7 +91,8 @@ GitHub Actions runs Android debug compilation on pushes to `project-war` and can
 - [x] Initial bounded building/window damage state, radial explosion API and debris rendering foundation (not yet connected to combat input)
 - [ ] Production fracture meshes, glass effects, debris collision, dust/audio and combat integration
 - [x] Initial campaign mission progression and Persian objective HUD (first mission; event-driven foundation)
-- [ ] Campaign dialogue, additional missions, save/load persistence and full encounter integration
+- [x] Initial Persian radio briefing, objective-transition messages, mission result calls and HUD subtitles (text only)
+- [ ] Recorded voice acting, radio audio processing, branching dialogue, additional missions, save/load persistence and full encounter integration
 - [ ] Progression, equipment, and save system
 - [ ] Optimization, device testing, and release APK
 
