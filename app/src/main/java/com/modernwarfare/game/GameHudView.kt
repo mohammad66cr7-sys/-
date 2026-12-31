@@ -1,0 +1,79 @@
+package com.modernwarfare.game
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.view.MotionEvent
+import android.view.View
+import kotlin.math.min
+
+/** Lightweight Persian HUD overlay. Drawing and hit targets are resolution-independent. */
+internal class GameHudView(context: Context, private val onInteract: () -> Unit) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val button = RectF()
+    private var health = 100
+    private var reserveAmmo = 60
+    private var equipment = 1
+    private var prompt = "در حال جست‌وجوی محیط..."
+    private var message = "برای تغییر دید، روی صفحه ضربه بزن"
+    private var cover = false
+
+    fun update(supplies: PlayerSupplies, nearby: WorldObject?, resultMessage: String? = null, inCover: Boolean = cover) {
+        health = supplies.health.coerceIn(0, 100)
+        reserveAmmo = supplies.reserveAmmo.coerceAtLeast(0)
+        equipment = supplies.equipmentCharges.coerceAtLeast(0)
+        cover = inCover
+        prompt = when (nearby?.type) {
+            WorldObjectType.AMMO_CACHE -> "تعامل: دریافت مهمات"
+            WorldObjectType.MEDKIT -> "تعامل: جعبه کمک‌های اولیه"
+            WorldObjectType.EQUIPMENT_CACHE -> "تعامل: دریافت تجهیزات"
+            WorldObjectType.COVER -> if (cover) "تعامل: خروج از پوشش" else "تعامل: پناه گرفتن"
+            WorldObjectType.DOOR -> if (nearby.open) "تعامل: بستن در" else "تعامل: باز کردن در"
+            null -> "چیزی برای تعامل نزدیک نیست"
+        }
+        if (resultMessage != null) message = resultMessage
+        invalidate()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val s = resources.displayMetrics.density
+        val pad = 14f * s
+        val panel = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xB9000000.toInt() }
+        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFF5F5F0.toInt(); textSize = 14f * s; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD) }
+        val small = Paint(text).apply { textSize = 11f * s; typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL) }
+        val width = min(width.toFloat(), 360f * s)
+        val left = pad
+        val top = pad
+        canvas.drawRoundRect(left, top, left + width, top + 82f * s, 12f * s, 12f * s, panel)
+        canvas.drawText("سلامتی  $health / 100", left + 12f * s, top + 22f * s, text)
+        val bar = RectF(left + 12f * s, top + 31f * s, left + width - 12f * s, top + 39f * s)
+        canvas.drawRoundRect(bar, 4f * s, 4f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF555555.toInt() })
+        bar.right = bar.left + bar.width() * health / 100f
+        canvas.drawRoundRect(bar, 4f * s, 4f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (health < 30) 0xFFE34B43.toInt() else 0xFF65B86A.toInt() })
+        canvas.drawText("مهمات ذخیره: $reserveAmmo     تجهیزات: $equipment", left + 12f * s, top + 60f * s, small)
+        canvas.drawText(if (cover) "وضعیت: در پوشش" else "وضعیت: آزاد", left + 12f * s, top + 76f * s, small)
+
+        val bw = 174f * s
+        val bh = 54f * s
+        button.set(width - bw - pad, height - bh - pad, width - pad, height - pad)
+        canvas.drawRoundRect(button, 13f * s, 13f * s, panel)
+        text.textAlign = Paint.Align.CENTER
+        canvas.drawText("تعامل", button.centerX(), button.centerY() - 3f * s, text)
+        small.textAlign = Paint.Align.CENTER
+        canvas.drawText(prompt, button.centerX(), button.centerY() + 16f * s, small)
+        text.textAlign = Paint.Align.LEFT
+        small.textAlign = Paint.Align.LEFT
+        canvas.drawText(message, pad, height - bh - 8f * s, small)
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN && button.contains(event.x, event.y)) return true
+        if (event.actionMasked == MotionEvent.ACTION_UP && button.contains(event.x, event.y)) {
+            onInteract()
+            return true
+        }
+        return false
+    }
+}
