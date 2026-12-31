@@ -961,50 +961,58 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
         val x = vehicle.x
         val z = vehicle.z
         val yaw = vehicle.yawDegrees
-        drawVehicleRoundedPart(x, 0.58f, z, 2.05f, 0.72f, 3.65f, yaw, 0.72f, 0.12f, 0.08f)
-        drawVehicleRoundedPart(x, 1.12f, z - 0.12f, 1.72f, 0.72f, 1.75f, yaw, 0.18f, 0.30f, 0.42f)
-        drawVehiclePart(x, 1.52f, z - 0.12f, 1.45f, 0.08f, 1.48f, yaw, 0.12f, 0.18f, 0.23f)
-        // Dark tinted window panels and windshield framing make the cabin legible.
+        drawVehicleLocalRoundedPart(x, z, 0f, 0f, 0.58f, 2.05f, 0.72f, 3.65f, yaw, 0.72f, 0.12f, 0.08f)
+        drawVehicleLocalRoundedPart(x, z, 0f, -0.12f, 1.12f, 1.72f, 0.72f, 1.75f, yaw, 0.18f, 0.30f, 0.42f)
+        drawVehicleLocalPart(x, z, 0f, -0.12f, 1.52f, 1.45f, 0.08f, 1.48f, yaw, 0.12f, 0.18f, 0.23f)
+        // Glass, pillars and trim are positioned in the car's local coordinate frame.
         for (side in floatArrayOf(-1f, 1f)) {
-            drawVehiclePart(x + side * 0.86f, 1.18f, z - 0.16f, 0.055f, 0.34f, 0.88f,
-                yaw, 0.055f, 0.12f, 0.16f)
-            drawVehiclePart(x + side * 0.90f, 1.18f, z - 0.16f, 0.035f, 0.40f, 0.96f,
-                yaw, 0.12f, 0.15f, 0.17f)
+            drawVehicleLocalPart(x, z, side * 0.86f, -0.16f, 1.18f, 0.055f, 0.34f, 0.88f, yaw, 0.055f, 0.12f, 0.16f)
+            drawVehicleLocalPart(x, z, side * 0.90f, -0.16f, 1.18f, 0.035f, 0.40f, 0.96f, yaw, 0.12f, 0.15f, 0.17f)
         }
-        drawVehiclePart(x, 1.18f, z - 1.00f, 1.18f, 0.36f, 0.055f,
-            yaw, 0.06f, 0.13f, 0.17f)
-        drawVehiclePart(x, 1.18f, z + 0.76f, 1.18f, 0.30f, 0.055f,
-            yaw, 0.07f, 0.12f, 0.15f)
-        // Front grille, bumpers, mirrors and window pillars.
-        drawVehiclePart(x, 0.48f, z - 1.88f, 0.92f, 0.20f, 0.10f, yaw, 0.12f, 0.13f, 0.14f)
-        drawVehiclePart(x, 0.42f, z + 1.88f, 1.35f, 0.18f, 0.10f, yaw, 0.16f, 0.17f, 0.18f)
+        drawVehicleLocalPart(x, z, 0f, -1.00f, 1.18f, 1.18f, 0.36f, 0.055f, yaw, 0.06f, 0.13f, 0.17f)
+        drawVehicleLocalPart(x, z, 0f, 0.76f, 1.18f, 1.18f, 0.30f, 0.055f, yaw, 0.07f, 0.12f, 0.15f)
+        // Bumpers, grille, mirrors, lights and wheels follow steering rotation.
+        drawVehicleLocalPart(x, z, 0f, -1.88f, 0.48f, 0.92f, 0.20f, 0.10f, yaw, 0.12f, 0.13f, 0.14f)
+        drawVehicleLocalPart(x, z, 0f, 1.88f, 0.42f, 1.35f, 0.18f, 0.10f, yaw, 0.16f, 0.17f, 0.18f)
         for (side in floatArrayOf(-1f, 1f)) {
-            drawVehiclePart(x + side * 0.96f, 1.22f, z - 0.55f, 0.20f, 0.16f, 0.38f,
-                yaw, 0.10f, 0.14f, 0.17f)
-            drawVehiclePart(x + side * 0.88f, 1.34f, z + 0.72f, 0.09f, 0.48f, 0.10f,
-                yaw, 0.12f, 0.15f, 0.18f)
-        }
-        for (side in floatArrayOf(-1f, 1f)) {
-            drawVehicleRoundedPart(x + side * 1.0f, 0.38f, z - 1.15f, 0.32f, 0.62f, 0.72f,
-                yaw, 0.045f, 0.05f, 0.06f)
-            drawVehicleRoundedPart(x + side * 1.0f, 0.38f, z + 1.15f, 0.32f, 0.62f, 0.72f,
-                yaw, 0.045f, 0.05f, 0.06f)
-            drawVehiclePart(x + side * 0.72f, 0.72f, z - 1.83f, 0.35f, 0.22f, 0.08f,
-                yaw, 0.95f, 0.82f, 0.52f)
-            drawVehiclePart(x + side * 0.72f, 0.72f, z + 1.83f, 0.35f, 0.22f, 0.08f,
-                yaw, 0.72f, 0.04f, 0.035f)
+            drawVehicleLocalPart(x, z, side * 0.96f, -0.55f, 1.22f, 0.20f, 0.16f, 0.38f, yaw, 0.10f, 0.14f, 0.17f)
+            drawVehicleLocalPart(x, z, side * 0.88f, 0.72f, 1.34f, 0.09f, 0.48f, 0.10f, yaw, 0.12f, 0.15f, 0.18f)
+            drawVehicleLocalRoundedPart(x, z, side * 1.0f, -1.15f, 0.38f, 0.32f, 0.62f, 0.72f, yaw, 0.045f, 0.05f, 0.06f)
+            drawVehicleLocalRoundedPart(x, z, side * 1.0f, 1.15f, 0.38f, 0.32f, 0.62f, 0.72f, yaw, 0.045f, 0.05f, 0.06f)
+            drawVehicleLocalPart(x, z, side * 0.72f, -1.83f, 0.72f, 0.35f, 0.22f, 0.08f, yaw, 0.95f, 0.82f, 0.52f)
+            drawVehicleLocalPart(x, z, side * 0.72f, 1.83f, 0.72f, 0.35f, 0.22f, 0.08f, yaw, 0.72f, 0.04f, 0.035f)
         }
         if (vehicle.health < 65f) {
             val smoke = ((65f - vehicle.health) / 65f).coerceIn(0.15f, 1f)
-            drawSphere(x - 0.28f, 1.35f, z - 1.35f, 0.22f, 0.30f, 0.22f,
+            val smokeX = x + kotlin.math.cos(Math.toRadians(yaw.toDouble())).toFloat() * -0.28f +
+                kotlin.math.sin(Math.toRadians(yaw.toDouble())).toFloat() * -1.35f
+            val smokeZ = z - kotlin.math.sin(Math.toRadians(yaw.toDouble())).toFloat() * -0.28f +
+                kotlin.math.cos(Math.toRadians(yaw.toDouble())).toFloat() * -1.35f
+            drawSphere(smokeX, 1.35f, smokeZ, 0.22f, 0.30f, 0.22f,
                 0.22f * smoke, 0.23f * smoke, 0.24f * smoke, 5)
-            if (vehicle.health < 35f) {
-                drawSphere(x + 0.18f, 1.62f, z - 1.42f, 0.16f, 0.24f, 0.16f,
-                    0.28f, 0.29f, 0.30f, 5)
-            }
+            if (vehicle.health < 35f) drawSphere(smokeX + 0.15f, 1.62f, smokeZ - 0.08f,
+                0.16f, 0.24f, 0.16f, 0.28f, 0.29f, 0.30f, 5)
         }
     }
 
+    private fun vehicleLocalPosition(x: Float, z: Float, localX: Float, localZ: Float, yaw: Float): FloatArray {
+        val angle = Math.toRadians(yaw.toDouble())
+        val c = kotlin.math.cos(angle).toFloat()
+        val sn = kotlin.math.sin(angle).toFloat()
+        return floatArrayOf(x + c * localX + sn * localZ, z - sn * localX + c * localZ)
+    }
+
+    private fun drawVehicleLocalPart(x: Float, z: Float, localX: Float, localZ: Float, y: Float,
+        sx: Float, sy: Float, sz: Float, yaw: Float, red: Float, green: Float, blue: Float) {
+        val position = vehicleLocalPosition(x, z, localX, localZ, yaw)
+        drawVehiclePart(position[0], y, position[1], sx, sy, sz, yaw, red, green, blue)
+    }
+
+    private fun drawVehicleLocalRoundedPart(x: Float, z: Float, localX: Float, localZ: Float, y: Float,
+        sx: Float, sy: Float, sz: Float, yaw: Float, red: Float, green: Float, blue: Float) {
+        val position = vehicleLocalPosition(x, z, localX, localZ, yaw)
+        drawVehicleRoundedPart(position[0], y, position[1], sx, sy, sz, yaw, red, green, blue)
+    }
 
     /** Render nearby procedural traffic with compact low-poly vehicle meshes. */
     private fun drawTraffic() {
@@ -1014,21 +1022,19 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
             if (dx * dx + dz * dz > 48f * 48f) continue
             val yaw = if (car.alongX) if (car.direction > 0f) 90f else -90f
                 else if (car.direction > 0f) 0f else 180f
-            val x = car.x
-            val z = car.z
-            drawVehicleRoundedPart(x, 0.48f, z, 1.72f, 0.58f, 3.05f, yaw,
+            drawVehicleLocalRoundedPart(car.x, car.z, 0f, 0f, 0.48f, 1.72f, 0.58f, 3.05f, yaw,
                 car.red, car.green, car.blue)
-            drawVehicleRoundedPart(x, 0.91f, z - 0.10f, 1.42f, 0.48f, 1.48f, yaw,
+            drawVehicleLocalRoundedPart(car.x, car.z, 0f, -0.10f, 0.91f, 1.42f, 0.48f, 1.48f, yaw,
                 0.13f, 0.24f, 0.31f)
             for (side in floatArrayOf(-1f, 1f)) {
-                drawVehicleRoundedPart(x + side * 0.84f, 0.32f, z - 0.92f,
+                drawVehicleLocalRoundedPart(car.x, car.z, side * 0.84f, -0.92f, 0.32f,
                     0.25f, 0.42f, 0.55f, yaw, 0.035f, 0.04f, 0.045f)
-                drawVehicleRoundedPart(x + side * 0.84f, 0.32f, z + 0.92f,
+                drawVehicleLocalRoundedPart(car.x, car.z, side * 0.84f, 0.92f, 0.32f,
                     0.25f, 0.42f, 0.55f, yaw, 0.035f, 0.04f, 0.045f)
             }
-            drawVehiclePart(x, 0.48f, z - 1.55f, 0.70f, 0.12f, 0.07f, yaw,
+            drawVehicleLocalPart(car.x, car.z, 0f, -1.55f, 0.48f, 0.70f, 0.12f, 0.07f, yaw,
                 0.95f, 0.86f, 0.62f)
-            drawVehiclePart(x, 0.45f, z + 1.55f, 0.78f, 0.12f, 0.07f, yaw,
+            drawVehicleLocalPart(car.x, car.z, 0f, 1.55f, 0.45f, 0.78f, 0.12f, 0.07f, yaw,
                 0.70f, 0.035f, 0.03f)
         }
     }
