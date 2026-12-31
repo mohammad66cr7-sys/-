@@ -15,6 +15,8 @@ class ModernWarfareRenderer : GLSurfaceView.Renderer {
     private lateinit var shader: WorldShader
     private lateinit var cube: CubeMesh
     private val camera = Camera3D()
+    private val player = PlayerController()
+    private var lastFrameNanos = 0L
     private val model = FloatArray(16)
     private val mvp = FloatArray(16)
     private val fog = floatArrayOf(0.48f, 0.53f, 0.57f, 24f, 105f)
@@ -38,9 +40,17 @@ class ModernWarfareRenderer : GLSurfaceView.Renderer {
 
     override fun onDrawFrame(gl: GL10?) {
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
+        val now = System.nanoTime()
+        val dt = if (lastFrameNanos == 0L) 0f else (now - lastFrameNanos) / 1_000_000_000f
+        lastFrameNanos = now
+        player.update(dt, camera)
         camera.update()
         drawDistrict()
     }
+
+    fun setMovement(x: Float, y: Float) { player.setMove(x, y) }
+    fun addLook(dx: Float, dy: Float) { player.addLook(dx, dy) }
+    fun toggleCamera() { player.toggleCamera() }
 
     private fun drawDistrict() {
         // Continuous ground plane beneath the complete first district.
