@@ -155,3 +155,11 @@ This is the foundation prototype, not yet a complete open-world game.
 - Replaced the vehicle's four block-shaped wheels with rounded mesh wheels while retaining the existing vehicle controls and body details.
 - Kept the streamed city generation deterministic and preserved previous gameplay features.
 - This remains procedural low-poly architecture and vehicle detailing; it is not a photorealistic asset pack or a full lighting/shadow renderer.
+
+## Stage 14 — directional lighting
+
+- Extended cube and sphere vertex data with per-vertex surface normals.
+- Added a directional diffuse light calculation in the OpenGL ES 2.0 fragment shader, with a low ambient floor so surfaces remain visible away from the key light.
+- Applied the model transform to normals so the light responds to the orientation of buildings, roads, vehicles, and character meshes.
+- Preserved the procedural material atlas and previous gameplay systems.
+- This is basic real-time diffuse shading, not shadow mapping, physically based rendering, or photorealistic lighting. Cast shadows and advanced material response remain future improvements.
