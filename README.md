@@ -94,3 +94,16 @@ This is the foundation prototype, not yet a complete open-world game.
 - Added mission title, current objective, completion state, and a 500-credit reward to the HUD.
 - The mission runs alongside the existing city, character, vehicle, weapon, enemy AI, and touch systems.
 - This is a first mission framework prototype; branching dialogue, cinematic cutscenes, stealth objectives, and persistent mission saves are reserved for later development.
+
+
+## Stage 9 — navigation HUD and live minimap
+
+- Added a compact live minimap to the existing transparent HUD without replacing earlier HUD panels.
+- The minimap renders a simplified nearby street grid relative to the active player or vehicle position.
+- Added a player direction arrow and a cardinal heading readout.
+- Added a yellow mission waypoint marker during navigation objectives.
+- Added red minimap markers for active enemies; defeated enemies disappear from the map.
+- Added immutable navigation fields to the render-loop HUD snapshot so the overlay reads a consistent frame state.
+- Removed an invalid duplicate snapshot accessor from the renderer while preserving the GameView snapshot accessor.
+- Existing mission, combat, enemy, vehicle, movement, and touch systems remain in place.
+- This is a navigation overlay prototype; it does not yet provide route planning, GPS-style turn instructions, or saved map discovery.
