@@ -220,6 +220,8 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
     fun hudSnapshot(): HudSnapshot = hud
     private lateinit var vertices: FloatBuffer
     private lateinit var sphereVertices: FloatBuffer
+    private lateinit var anatomicalVertices: FloatBuffer
+    private var anatomicalVertexCount = 0
     private var sphereVertexCount = 0
     private val atlasRect = FloatArray(4)
 
@@ -409,6 +411,10 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
         sphereVertices = ByteBuffer.allocateDirect(sphereData.size * Float.SIZE_BYTES)
             .order(ByteOrder.nativeOrder()).asFloatBuffer()
         sphereVertices.put(sphereData).position(0)
+        val anatomicalData = buildAnatomicalVertexData(12)
+        anatomicalVertexCount = anatomicalData.size / 8
+        anatomicalVertices = ByteBuffer.allocateDirect(anatomicalData.size * Float.SIZE_BYTES).order(ByteOrder.nativeOrder()).asFloatBuffer()
+        anatomicalVertices.put(anatomicalData).position(0)
         materialAtlas = createMaterialAtlas()
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, materialAtlas)
@@ -875,7 +881,7 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
         Matrix.rotateM(model, 0, yaw, 0f, 1f, 0f)
         Matrix.translateM(model, 0, localX, localY, localZ)
         Matrix.scaleM(model, 0, sx * 0.5f, sy * 0.5f, sz * 0.5f)
-        drawCurrentSphere(red, green, blue, material)
+        drawAnatomicalMesh(red, green, blue, material)
     }
 
     private fun drawCombatTargets() {
@@ -895,10 +901,17 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
 
     private fun drawWeapon() {
         val yaw = player.facingYawDegrees
-        drawCharacterPart(0.42f, 1.20f, -0.30f, 0.14f, 0.16f, 0.48f,
-            0f, yaw, 0f, 0.12f, 0.13f, 0.15f)
-        drawCharacterPart(0.42f, 1.20f, -0.57f, 0.10f, 0.10f, 0.12f,
-            0f, yaw, 0f, 0.32f, 0.33f, 0.35f)
+        // Distinct sidearm silhouette: slide, barrel, muzzle, rear sight and grip.
+        drawCharacterPart(0.42f, 1.22f, -0.34f, 0.15f, 0.13f, 0.42f,
+            0f, yaw, 0f, 0.105f, 0.115f, 0.13f)
+        drawCharacterPart(0.42f, 1.16f, -0.28f, 0.105f, 0.20f, 0.16f,
+            -8f, yaw, 0f, 0.075f, 0.082f, 0.09f)
+        drawCharacterPart(0.42f, 1.23f, -0.58f, 0.075f, 0.075f, 0.16f,
+            0f, yaw, 0f, 0.045f, 0.048f, 0.052f)
+        drawCharacterPart(0.42f, 1.31f, -0.34f, 0.07f, 0.035f, 0.12f,
+            0f, yaw, 0f, 0.035f, 0.038f, 0.04f)
+        drawCharacterPart(0.42f, 1.10f, -0.27f, 0.12f, 0.23f, 0.14f,
+            -18f, yaw, 0f, 0.075f, 0.065f, 0.055f)
     }
 
     private fun drawVehicle() {
@@ -984,13 +997,13 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
             val dx = person.x - focusX; val dz = person.z - focusZ
             if (dx * dx + dz * dz > 42f * 42f) continue
             val bob = kotlin.math.abs(kotlin.math.sin(person.phase)) * 0.045f
-            drawSphere(person.x, 1.02f + bob, person.z, 0.30f, 0.52f, 0.19f,
+            drawWorldAnatomical(person.x, 1.03f + bob, person.z, 0.46f, 0.66f, 0.29f,
                 person.red, person.green, person.blue, 4)
-            drawSphere(person.x, 1.48f + bob, person.z, 0.17f, 0.18f, 0.17f,
+            drawWorldAnatomical(person.x, 1.52f + bob, person.z, 0.25f, 0.29f, 0.24f,
                 0.76f, 0.57f, 0.43f, 4)
-            drawSphere(person.x - 0.11f, 0.42f, person.z, 0.11f, 0.42f, 0.12f,
+            drawWorldAnatomical(person.x - 0.13f, 0.48f, person.z, 0.17f, 0.55f, 0.18f,
                 0.12f, 0.13f, 0.16f, 4)
-            drawSphere(person.x + 0.11f, 0.42f, person.z, 0.11f, 0.42f, 0.12f,
+            drawWorldAnatomical(person.x + 0.13f, 0.48f, person.z, 0.17f, 0.55f, 0.18f,
                 0.12f, 0.13f, 0.16f, 4)
         }
     }
@@ -999,6 +1012,72 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
      * Draw an ellipsoid from the unit-sphere mesh using the current model matrix.
      * Restores cube attribute pointers so later primitive draws remain valid.
      */
+    /** Smooth tapered body mesh shared by player, enemies and pedestrians. */
+    private fun buildAnatomicalVertexData(sectors: Int): FloatArray {
+        val profile = arrayOf(
+            floatArrayOf(-0.50f, 0.10f), floatArrayOf(-0.43f, 0.62f),
+            floatArrayOf(-0.28f, 0.88f), floatArrayOf(0.00f, 1.00f),
+            floatArrayOf(0.28f, 0.88f), floatArrayOf(0.43f, 0.62f),
+            floatArrayOf(0.50f, 0.10f)
+        )
+        val data = ArrayList<Float>()
+        for (ring in 0 until profile.size - 1) {
+            for (sector in 0 until sectors) {
+                val a0 = sector.toFloat() / sectors * Math.PI.toFloat() * 2f
+                val a1 = (sector + 1).toFloat() / sectors * Math.PI.toFloat() * 2f
+                val points = arrayOf(
+                    floatArrayOf(kotlin.math.cos(a0), profile[ring][0], kotlin.math.sin(a0)),
+                    floatArrayOf(kotlin.math.cos(a0), profile[ring + 1][0], kotlin.math.sin(a0)),
+                    floatArrayOf(kotlin.math.cos(a1), profile[ring + 1][0], kotlin.math.sin(a1)),
+                    floatArrayOf(kotlin.math.cos(a0), profile[ring][0], kotlin.math.sin(a0)),
+                    floatArrayOf(kotlin.math.cos(a1), profile[ring + 1][0], kotlin.math.sin(a1)),
+                    floatArrayOf(kotlin.math.cos(a1), profile[ring][0], kotlin.math.sin(a1))
+                )
+                val radii = floatArrayOf(profile[ring][1], profile[ring + 1][1], profile[ring + 1][1],
+                    profile[ring][1], profile[ring + 1][1], profile[ring][1])
+                for (i in points.indices) {
+                    val nx = points[i][0] * 0.88f
+                    val ny = if (i == 0 || i == 3 || i == 5) -0.22f else 0.22f
+                    val nz = points[i][2] * 0.88f
+                    data.add(points[i][0] * radii[i]); data.add(points[i][1]); data.add(points[i][2] * radii[i])
+                    data.add((sector + if (i == 2 || i == 4) 1 else 0).toFloat() / sectors)
+                    data.add(points[i][1] + 0.5f); data.add(nx); data.add(ny); data.add(nz)
+                }
+            }
+        }
+        return data.toFloatArray()
+    }
+
+    private fun drawWorldAnatomical(x: Float, y: Float, z: Float, sx: Float, sy: Float, sz: Float,
+        red: Float, green: Float, blue: Float, material: Int) {
+        Matrix.setIdentityM(model, 0)
+        Matrix.translateM(model, 0, x, y, z)
+        Matrix.scaleM(model, 0, sx * 0.5f, sy * 0.5f, sz * 0.5f)
+        drawAnatomicalMesh(red, green, blue, material)
+    }
+
+    private fun drawAnatomicalMesh(red: Float, green: Float, blue: Float, material: Int) {
+        setMaterial(material)
+        Matrix.multiplyMM(mvp, 0, view, 0, model, 0)
+        Matrix.multiplyMM(mvp, 0, projection, 0, mvp, 0)
+        GLES20.glUniformMatrix4fv(mvpHandle, 1, false, mvp, 0)
+        GLES20.glUniformMatrix4fv(modelHandle, 1, false, model, 0)
+        GLES20.glUniform4f(colorHandle, red, green, blue, 1f)
+        anatomicalVertices.position(0)
+        GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 8 * Float.SIZE_BYTES, anatomicalVertices)
+        anatomicalVertices.position(3)
+        GLES20.glVertexAttribPointer(uvHandle, 2, GLES20.GL_FLOAT, false, 8 * Float.SIZE_BYTES, anatomicalVertices)
+        anatomicalVertices.position(5)
+        GLES20.glVertexAttribPointer(normalHandle, 3, GLES20.GL_FLOAT, false, 8 * Float.SIZE_BYTES, anatomicalVertices)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, anatomicalVertexCount)
+        vertices.position(0)
+        GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 8 * Float.SIZE_BYTES, vertices)
+        vertices.position(3)
+        GLES20.glVertexAttribPointer(uvHandle, 2, GLES20.GL_FLOAT, false, 8 * Float.SIZE_BYTES, vertices)
+        vertices.position(5)
+        GLES20.glVertexAttribPointer(normalHandle, 3, GLES20.GL_FLOAT, false, 8 * Float.SIZE_BYTES, vertices)
+    }
+
     private fun drawCurrentSphere(red: Float, green: Float, blue: Float, material: Int) {
         setMaterial(material)
         Matrix.multiplyMM(mvp, 0, view, 0, model, 0)
@@ -1280,7 +1359,7 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
         Matrix.rotateM(model, 0, rotationX, 1f, 0f, 0f)
         Matrix.rotateM(model, 0, rotationZ, 0f, 0f, 1f)
         Matrix.scaleM(model, 0, sx * 0.5f, sy * 0.5f, sz * 0.5f)
-        drawCurrentSphere(red, green, blue, 4)
+        drawAnatomicalMesh(red, green, blue, 4)
     }
 
     private fun drawCube(
