@@ -180,7 +180,8 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
                     playerVisible = visible,
                     playerMadeNoise = player.movementAmount > 0.22f,
                     healthRatio = enemy.target.health / enemy.target.maxHealth,
-                    hasAmmo = true
+                    hasAmmo = true,
+                    alive = enemy.target.isAlive
                 )
             )
             decision.movementTarget?.let { enemy.ai.advanceToward(it, dt) }
