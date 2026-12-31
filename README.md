@@ -36,6 +36,16 @@ An engine-free native Android open-world game project written in Kotlin and rend
 - Increased camera draw distance to support the larger streamed neighborhood.
 - Previous character animation, touch joystick, boost, camera follow, and OpenGL ES renderer are retained.
 
+## Stage 4 — drivable vehicle foundation
+
+- Added a dedicated arcade-style vehicle controller with acceleration, braking, reverse, drag, steering, and speed limits.
+- Added a low-poly 3D car body, cabin, wheels, headlights, and rear lights.
+- Added touch interaction in the lower middle area to enter or exit the car.
+- Reused the left virtual joystick for steering and throttle/reverse while driving; the right-side hold control provides a temporary speed boost.
+- Switched the third-person camera to follow the vehicle while occupied.
+- Preserved the on-foot character movement and animation when outside the vehicle.
+- Added a basic vehicle condition value and repair hook for later damage-system expansion.
+
 ## Development rule
 
 Each stage extends the existing code. Features from earlier stages must remain in place unless a deliberate replacement is needed and documented. Do not build an APK during intermediate stages.
