@@ -179,6 +179,9 @@ private class CityRenderer : GLSurfaceView.Renderer {
     private var modelHandle = 0
     private var atlasRectHandle = 0
     private var textureHandle = 0
+    private var lightDirectionHandle = 0
+    private var ambientStrengthHandle = 0
+    private var worldTimeSeconds = 0f
     private var materialAtlas = 0
     private val projection = FloatArray(16)
     private val view = FloatArray(16)
@@ -274,13 +277,14 @@ private class CityRenderer : GLSurfaceView.Renderer {
             uniform sampler2D uAtlas;
             uniform vec4 uAtlasRect;
             uniform vec3 uLightDirection;
+            uniform float uAmbientStrength;
             varying vec2 vUv;
             varying vec3 vNormal;
             void main() {
                 vec2 uv = uAtlasRect.xy + vUv * uAtlasRect.zw;
                 vec4 texel = texture2D(uAtlas, uv);
                 float diffuse = max(dot(normalize(vNormal), normalize(-uLightDirection)), 0.0);
-                float light = 0.38 + diffuse * 0.72;
+                float light = uAmbientStrength + diffuse * 0.72;
                 gl_FragColor = vec4(texel.rgb * uColor.rgb * light, uColor.a);
             }
         """.trimIndent()
@@ -310,7 +314,8 @@ private class CityRenderer : GLSurfaceView.Renderer {
         uvHandle = GLES20.glGetAttribLocation(program, "aUv")
         normalHandle = GLES20.glGetAttribLocation(program, "aNormal")
         modelHandle = GLES20.glGetUniformLocation(program, "uModel")
-        GLES20.glUniform3f(GLES20.glGetUniformLocation(program, "uLightDirection"), -0.35f, -1f, -0.28f)
+        lightDirectionHandle = GLES20.glGetUniformLocation(program, "uLightDirection")
+        ambientStrengthHandle = GLES20.glGetUniformLocation(program, "uAmbientStrength")
         atlasRectHandle = GLES20.glGetUniformLocation(program, "uAtlasRect")
         textureHandle = GLES20.glGetUniformLocation(program, "uAtlas")
 
@@ -524,12 +529,14 @@ private class CityRenderer : GLSurfaceView.Renderer {
     }
 
     override fun onDrawFrame(gl: GL10?) {
-        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
         val now = System.nanoTime()
         val deltaSeconds = if (gamePaused || lastFrameNanos == 0L) 0f else
             ((now - lastFrameNanos) / 1_000_000_000f)
                 .coerceIn(0f, GameConfig.MAX_FRAME_DELTA_SECONDS)
         lastFrameNanos = now
+        if (!gamePaused) worldTimeSeconds = (worldTimeSeconds + deltaSeconds) % DAY_CYCLE_SECONDS
+        updateDayNightLighting()
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
 
         if (!gamePaused && vehicle.isOccupied) {
             vehicle.update(moveX, moveZ, deltaSeconds, boost)
@@ -617,6 +624,28 @@ private class CityRenderer : GLSurfaceView.Renderer {
         GLES20.glDisableVertexAttribArray(positionHandle)
         GLES20.glDisableVertexAttribArray(uvHandle)
         GLES20.glDisableVertexAttribArray(normalHandle)
+    }
+
+    /** Smooth day/night cycle; simulation time pauses with gameplay. */
+    private fun updateDayNightLighting() {
+        val phase = worldTimeSeconds / DAY_CYCLE_SECONDS
+        val sunAngle = phase * (Math.PI.toFloat() * 2f) - Math.PI.toFloat() * 0.5f
+        val sunHeight = kotlin.math.sin(sunAngle)
+        val daylight = ((sunHeight + 0.18f) / 0.78f).coerceIn(0f, 1f)
+        val warm = (1f - kotlin.math.abs(daylight - 0.5f) * 2f).coerceIn(0f, 1f)
+        val skyRed = 0.025f + daylight * 0.39f + warm * 0.12f
+        val skyGreen = 0.035f + daylight * 0.59f + warm * 0.045f
+        val skyBlue = 0.085f + daylight * 0.72f
+        GLES20.glClearColor(skyRed, skyGreen, skyBlue, 1f)
+        val lightX = kotlin.math.cos(sunAngle) * 0.55f
+        val lightY = -sunHeight.coerceAtLeast(0.12f)
+        val lightZ = -0.32f
+        GLES20.glUniform3f(lightDirectionHandle, lightX, lightY, lightZ)
+        GLES20.glUniform1f(ambientStrengthHandle, 0.13f + daylight * 0.30f)
+    }
+
+    private companion object {
+        const val DAY_CYCLE_SECONDS = 240f
     }
 
     /**
