@@ -94,13 +94,15 @@ class EnemyAiController(
         position = patrolPoints.first()
     }
 
-    fun advanceToward(destination: CombatVec3, deltaSeconds: Float, speed: Float = config.movementSpeed) {
+    fun advanceToward(\n        destination: CombatVec3, deltaSeconds: Float, speed: Float = config.movementSpeed,\n        resolveMovement: ((CombatVec3, Float, Float) -> CombatVec3)? = null\n    ) {
         if (state == EnemyState.DEAD) return
         val delta = destination - position
         val distance = delta.length()
         if (distance <= 0.0001f) return
         val step = (speed.coerceAtLeast(0f) * deltaSeconds.coerceIn(0f, 0.1f)).coerceAtMost(distance)
-        position = position + delta.normalized() * step
+        val direction = delta.normalized()
+        position = resolveMovement?.invoke(position, direction.x * step, direction.z * step)
+            ?: (position + direction * step)
     }
 
     fun update(input: EnemyAiInput): EnemyAiDecision {
