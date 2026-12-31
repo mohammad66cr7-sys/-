@@ -367,3 +367,26 @@ This is the foundation prototype, not yet a complete open-world game.
 - Preserved road layout, sidewalks, traffic, building collision footprints, and city streaming.
 - These are procedural road-surface details; pedestrian crossing signals and traffic-light behavior are not yet implemented.
 - No intermediate tests were run and no APK was built. Full validation and the single final APK build remain reserved for the end of the project.
+
+
+## Stage 43 — combat payout and mission credit progression
+
+- Added a persistent 75-credit reward for each newly defeated hostile, in addition to the existing mission completion rewards.
+- Serialized the last rewarded defeat count with the mission token so loading a save does not pay the same defeats again.
+- Older mission save tokens remain readable; their reward tracking starts safely from zero.
+- Kept the three linked story mission phases, waypoints, hostile requirements, and existing completion payouts.
+
+## Stage 44 — dawn and dusk lighting refinement
+
+- Added a twilight blend around sunrise and sunset to soften the transition between daytime and nighttime sky colors.
+- Added a small ambient-light lift during twilight while retaining the existing sun direction, street-lamp positions, and night factor.
+- Kept the established 240-second day/night cycle and pause behavior.
+- This is a procedural color/light refinement, not volumetric atmosphere, cloud simulation, or physically based sky rendering.
+
+## Stage 45 — synthesized city ambience
+
+- Added a quiet looping procedural urban ambience bed with distant low-frequency traffic-like tones.
+- Ambience volume subtly increases at night and is paused with the game lifecycle; the track is released with the existing audio resources.
+- Preserved synthesized weapon, impact, and engine sounds without introducing downloaded audio assets.
+- This is a simple synthesized ambience layer, not recorded city sound or positional traffic audio.
+- No intermediate tests were run and no APK was built; final validation and the single final APK build remain reserved for the end of the project.
