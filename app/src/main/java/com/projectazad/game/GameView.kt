@@ -80,6 +80,7 @@ private class CityRenderer : GLSurfaceView.Renderer {
     private val view = FloatArray(16)
     private val model = FloatArray(16)
     private val mvp = FloatArray(16)
+    private var lastFrameNanos = 0L
     private lateinit var vertices: FloatBuffer
     private val cube = floatArrayOf(
         -0.5f,-0.5f, 0.5f,  0.5f,-0.5f, 0.5f,  0.5f, 0.5f, 0.5f,
@@ -111,11 +112,22 @@ private class CityRenderer : GLSurfaceView.Renderer {
             uniform vec4 uColor;
             void main() { gl_FragColor = uColor; }
         """.trimIndent()
+        val vertex = compile(GLES20.GL_VERTEX_SHADER, vertexShader)
+        val fragment = compile(GLES20.GL_FRAGMENT_SHADER, fragmentShader)
         program = GLES20.glCreateProgram().also {
-            GLES20.glAttachShader(it, compile(GLES20.GL_VERTEX_SHADER, vertexShader))
-            GLES20.glAttachShader(it, compile(GLES20.GL_FRAGMENT_SHADER, fragmentShader))
+            GLES20.glAttachShader(it, vertex)
+            GLES20.glAttachShader(it, fragment)
             GLES20.glLinkProgram(it)
+            val status = IntArray(1)
+            GLES20.glGetProgramiv(it, GLES20.GL_LINK_STATUS, status, 0)
+            if (status[0] == 0) {
+                val log = GLES20.glGetProgramInfoLog(it)
+                GLES20.glDeleteProgram(it)
+                throw IllegalStateException("OpenGL program link failed: $log")
+            }
         }
+        GLES20.glDeleteShader(vertex)
+        GLES20.glDeleteShader(fragment)
         mvpHandle = GLES20.glGetUniformLocation(program, "uMvp")
         colorHandle = GLES20.glGetUniformLocation(program, "uColor")
         positionHandle = GLES20.glGetAttribLocation(program, "aPosition")
@@ -127,6 +139,13 @@ private class CityRenderer : GLSurfaceView.Renderer {
         val shader = GLES20.glCreateShader(type)
         GLES20.glShaderSource(shader, source)
         GLES20.glCompileShader(shader)
+        val status = IntArray(1)
+        GLES20.glGetShaderiv(shader, GLES20.GL_COMPILE_STATUS, status, 0)
+        if (status[0] == 0) {
+            val log = GLES20.glGetShaderInfoLog(shader)
+            GLES20.glDeleteShader(shader)
+            throw IllegalStateException("OpenGL shader compilation failed: $log")
+        }
         return shader
     }
 
@@ -137,9 +156,13 @@ private class CityRenderer : GLSurfaceView.Renderer {
 
     override fun onDrawFrame(gl: GL10?) {
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
-        val speed = if (boost) 0.11f else 0.065f
-        playerX = (playerX + dx * speed).coerceIn(-8f, 8f)
-        playerZ = (playerZ + dz * speed).coerceIn(-10f, 10f)
+        val now = System.nanoTime()
+        val deltaSeconds = if (lastFrameNanos == 0L) 0f
+            else ((now - lastFrameNanos) / 1_000_000_000f).coerceIn(0f, 0.05f)
+        lastFrameNanos = now
+        val speedPerSecond = if (boost) 6.6f else 3.9f
+        playerX = (playerX + dx * speedPerSecond * deltaSeconds).coerceIn(-8f, 8f)
+        playerZ = (playerZ + dz * speedPerSecond * deltaSeconds).coerceIn(-10f, 10f)
         Matrix.setLookAtM(view, 0, playerX + 7f, 8.5f, playerZ + 11f, playerX, 0f, playerZ - 1f, 0f, 1f, 0f)
         GLES20.glUseProgram(program)
         vertices.position(0)
