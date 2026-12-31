@@ -47,7 +47,7 @@ GitHub Actions runs Android debug compilation on pushes to `project-war` and can
 - [ ] Detailed textured modular city art and terrain materials
 - [ ] Collision, navigation and camera obstruction handling
 - [ ] Camera input and switchable first-/third-person controls
-- [ ] Player controller and realistic character animation
+- [x] Humanoid skeleton/rig data model and initial locomotion/aim pose evaluator (no visible model yet)\n- [ ] Authored realistic GLB character models, GPU skinning, materials and production animation clips\n- [ ] Player controller and realistic character animation
 - [ ] Weapon framework, reload/recoil, and combat feedback
 - [ ] Enemy AI and encounter design
 - [ ] Selective environment destruction
