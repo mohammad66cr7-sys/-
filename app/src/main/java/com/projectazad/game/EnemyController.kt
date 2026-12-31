@@ -62,17 +62,32 @@ internal class EnemyController {
                             enemy.x = nextX
                             enemy.z = nextZ
                         } else {
-                            // Try either side of the obstacle, then choose the clearer detour.
-                            val sideX = -dirZ
-                            val sideZ = dirX
-                            val leftX = enemy.x + (dirX * 0.25f + sideX * 0.97f) * step
-                            val leftZ = enemy.z + (dirZ * 0.25f + sideZ * 0.97f) * step
-                            val rightX = enemy.x + (dirX * 0.25f - sideX * 0.97f) * step
-                            val rightZ = enemy.z + (dirZ * 0.25f - sideZ * 0.97f) * step
-                            when {
-                                !isBlocked(leftX, leftZ) -> { enemy.x = leftX; enemy.z = leftZ }
-                                !isBlocked(rightX, rightZ) -> { enemy.x = rightX; enemy.z = rightZ }
+                            // Score several short steering alternatives instead of always
+                            // choosing the same side; this helps enemies route around corners.
+                            var bestScore = Float.MAX_VALUE
+                            var bestX = enemy.x
+                            var bestZ = enemy.z
+                            val steeringAngles = floatArrayOf(-1.05f, -0.72f, -0.38f, 0.38f, 0.72f, 1.05f)
+                            for (angle in steeringAngles) {
+                                val c = cos(angle)
+                                val sn = sin(angle)
+                                val candidateX = enemy.x + (dirX * c + dirZ * sn) * step
+                                val candidateZ = enemy.z + (-dirX * sn + dirZ * c) * step
+                                val midX = (enemy.x + candidateX) * 0.5f
+                                val midZ = (enemy.z + candidateZ) * 0.5f
+                                if (isBlocked(midX, midZ) || isBlocked(candidateX, candidateZ)) continue
+                                val remainingX = playerX - candidateX
+                                val remainingZ = playerZ - candidateZ
+                                val routeCost = remainingX * remainingX + remainingZ * remainingZ +
+                                    kotlin.math.abs(angle) * 0.12f
+                                if (routeCost < bestScore) {
+                                    bestScore = routeCost
+                                    bestX = candidateX
+                                    bestZ = candidateZ
+                                }
                             }
+                            enemy.x = bestX
+                            enemy.z = bestZ
                         }
                     }
                 }
