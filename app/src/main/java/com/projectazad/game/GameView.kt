@@ -969,18 +969,18 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
             drawVehicleLocalPart(x, z, side * 0.86f, -0.16f, 1.18f, 0.055f, 0.34f, 0.88f, yaw, 0.055f, 0.12f, 0.16f)
             drawVehicleLocalPart(x, z, side * 0.90f, -0.16f, 1.18f, 0.035f, 0.40f, 0.96f, yaw, 0.12f, 0.15f, 0.17f)
         }
-        drawVehicleLocalPart(x, z, 0f, -1.00f, 1.18f, 1.18f, 0.36f, 0.055f, yaw, 0.06f, 0.13f, 0.17f)
-        drawVehicleLocalPart(x, z, 0f, 0.76f, 1.18f, 1.18f, 0.30f, 0.055f, yaw, 0.07f, 0.12f, 0.15f)
+        drawVehicleLocalPart(x, z, 0f, 1.00f, 1.18f, 1.18f, 0.36f, 0.055f, yaw, 0.06f, 0.13f, 0.17f)
+        drawVehicleLocalPart(x, z, 0f, -0.76f, 1.18f, 1.18f, 0.30f, 0.055f, yaw, 0.07f, 0.12f, 0.15f)
         // Bumpers, grille, mirrors, lights and wheels follow steering rotation.
-        drawVehicleLocalPart(x, z, 0f, -1.88f, 0.48f, 0.92f, 0.20f, 0.10f, yaw, 0.12f, 0.13f, 0.14f)
-        drawVehicleLocalPart(x, z, 0f, 1.88f, 0.42f, 1.35f, 0.18f, 0.10f, yaw, 0.16f, 0.17f, 0.18f)
+        drawVehicleLocalPart(x, z, 0f, 1.88f, 0.48f, 0.92f, 0.20f, 0.10f, yaw, 0.12f, 0.13f, 0.14f)
+        drawVehicleLocalPart(x, z, 0f, -1.88f, 0.42f, 1.35f, 0.18f, 0.10f, yaw, 0.16f, 0.17f, 0.18f)
         for (side in floatArrayOf(-1f, 1f)) {
             drawVehicleLocalPart(x, z, side * 0.96f, -0.55f, 1.22f, 0.20f, 0.16f, 0.38f, yaw, 0.10f, 0.14f, 0.17f)
             drawVehicleLocalPart(x, z, side * 0.88f, 0.72f, 1.34f, 0.09f, 0.48f, 0.10f, yaw, 0.12f, 0.15f, 0.18f)
             drawVehicleLocalRoundedPart(x, z, side * 1.0f, -1.15f, 0.38f, 0.32f, 0.62f, 0.72f, yaw, 0.045f, 0.05f, 0.06f)
             drawVehicleLocalRoundedPart(x, z, side * 1.0f, 1.15f, 0.38f, 0.32f, 0.62f, 0.72f, yaw, 0.045f, 0.05f, 0.06f)
-            drawVehicleLocalPart(x, z, side * 0.72f, -1.83f, 0.72f, 0.35f, 0.22f, 0.08f, yaw, 0.95f, 0.82f, 0.52f)
-            drawVehicleLocalPart(x, z, side * 0.72f, 1.83f, 0.72f, 0.35f, 0.22f, 0.08f, yaw, 0.72f, 0.04f, 0.035f)
+            drawVehicleLocalPart(x, z, side * 0.72f, 1.83f, 0.72f, 0.35f, 0.22f, 0.08f, yaw, 0.95f, 0.82f, 0.52f)
+            drawVehicleLocalPart(x, z, side * 0.72f, -1.83f, 0.72f, 0.35f, 0.22f, 0.08f, yaw, 0.72f, 0.04f, 0.035f)
         }
         if (vehicle.health < 65f) {
             val smoke = ((65f - vehicle.health) / 65f).coerceIn(0.15f, 1f)
@@ -1032,9 +1032,9 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
                 drawVehicleLocalRoundedPart(car.x, car.z, side * 0.84f, 0.92f, 0.32f,
                     0.25f, 0.42f, 0.55f, yaw, 0.035f, 0.04f, 0.045f)
             }
-            drawVehicleLocalPart(car.x, car.z, 0f, -1.55f, 0.48f, 0.70f, 0.12f, 0.07f, yaw,
+            drawVehicleLocalPart(car.x, car.z, 0f, 1.55f, 0.48f, 0.70f, 0.12f, 0.07f, yaw,
                 0.95f, 0.86f, 0.62f)
-            drawVehicleLocalPart(car.x, car.z, 0f, 1.55f, 0.45f, 0.78f, 0.12f, 0.07f, yaw,
+            drawVehicleLocalPart(car.x, car.z, 0f, -1.55f, 0.45f, 0.78f, 0.12f, 0.07f, yaw,
                 0.70f, 0.035f, 0.03f)
         }
     }
