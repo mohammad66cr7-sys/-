@@ -107,3 +107,14 @@ This is the foundation prototype, not yet a complete open-world game.
 - Removed an invalid duplicate snapshot accessor from the renderer while preserving the GameView snapshot accessor.
 - Existing mission, combat, enemy, vehicle, movement, and touch systems remain in place.
 - This is a navigation overlay prototype; it does not yet provide route planning, GPS-style turn instructions, or saved map discovery.
+
+
+## Stage 10 — pause menu, local save/load, and settings
+
+- Added a native pause menu opened with Android Back, with resume, save, load, and settings actions.
+- Added local SharedPreferences storage for the player world coordinates.
+- Added position restore through the OpenGL render thread.
+- Added a persistent setting to show or hide the minimap.
+- Earlier HUD, minimap, mission, combat, enemy AI, vehicle, and touch controls remain integrated.
+- Save/load currently restores the player position only; mission progress, health, ammunition, enemies, and vehicle state are not persisted yet.
+- No APK is built during this intermediate stage.
