@@ -46,7 +46,7 @@ class MainActivity : Activity() {
                 leftSide = startX < gameSurface.width * 0.48f
                 moved = false
                 downTime = event.eventTime
-                if (leftSide) renderer.setMovement(0f, 0f)
+                if (leftSide) postToGame { renderer.setMovement(0f, 0f) }
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
@@ -59,10 +59,10 @@ class MainActivity : Activity() {
                 if (abs(x - startX) + abs(y - startY) > 12f) moved = true
                 if (leftSide) {
                     val radius = (gameSurface.width * 0.16f).coerceAtLeast(52f)
-                    renderer.setMovement(((x - startX) / radius).coerceIn(-1f, 1f),
-                        ((startY - y) / radius).coerceIn(-1f, 1f))
+                    postToGame { renderer.setMovement(((x - startX) / radius).coerceIn(-1f, 1f),
+                        ((startY - y) / radius).coerceIn(-1f, 1f)) }
                 } else {
-                    renderer.addLook(dx, dy)
+                    postToGame { renderer.addLook(dx, dy) }
                 }
                 lastX = x
                 lastY = y
@@ -71,13 +71,17 @@ class MainActivity : Activity() {
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_CANCEL -> {
                 if (event.getPointerId(index) == activePointer) {
                     if (leftSide) renderer.setMovement(0f, 0f)
-                    else if (!moved && event.eventTime - downTime < 350L) renderer.toggleCamera()
+                    else if (!moved && event.eventTime - downTime < 350L) postToGame { renderer.toggleCamera() }
                     activePointer = -1
                 }
                 return true
             }
         }
         return true
+    }
+
+    private fun postToGame(action: () -> Unit) {
+        if (::gameSurface.isInitialized) gameSurface.queueEvent(action)
     }
 
     override fun onResume() {
