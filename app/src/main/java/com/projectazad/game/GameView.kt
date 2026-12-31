@@ -897,6 +897,15 @@ private class CityRenderer : GLSurfaceView.Renderer {
             drawVehiclePart(x + side * 0.72f, 0.72f, z + 1.83f, 0.35f, 0.22f, 0.08f,
                 yaw, 0.72f, 0.04f, 0.035f)
         }
+        if (vehicle.health < 65f) {
+            val smoke = ((65f - vehicle.health) / 65f).coerceIn(0.15f, 1f)
+            drawSphere(x - 0.28f, 1.35f, z - 1.35f, 0.22f, 0.30f, 0.22f,
+                0.22f * smoke, 0.23f * smoke, 0.24f * smoke, 5)
+            if (vehicle.health < 35f) {
+                drawSphere(x + 0.18f, 1.62f, z - 1.42f, 0.16f, 0.24f, 0.16f,
+                    0.28f, 0.29f, 0.30f, 5)
+            }
+        }
     }
 
 
