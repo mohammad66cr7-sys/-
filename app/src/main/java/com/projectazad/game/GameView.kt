@@ -559,7 +559,13 @@ private class CityRenderer : GLSurfaceView.Renderer {
         if (!gamePaused) worldTimeSeconds = (worldTimeSeconds + deltaSeconds) % DAY_CYCLE_SECONDS
 
         if (!gamePaused && vehicle.isOccupied) {
+            val previousX = vehicle.x
+            val previousZ = vehicle.z
+            val impactSpeed = vehicle.speed
             vehicle.update(moveX, moveZ, deltaSeconds, boost)
+            if (isVehicleBlocked(vehicle.x, vehicle.z)) {
+                vehicle.resolveCollision(previousX, previousZ, impactSpeed)
+            }
         } else if (!gamePaused) {
             player.update(moveX, moveZ, deltaSeconds, boost)
             val shotFired = if (firing) {
@@ -577,7 +583,9 @@ private class CityRenderer : GLSurfaceView.Renderer {
             traffic.update(focusPositionX(), focusPositionZ(), deltaSeconds)
             pedestrians.update(focusPositionX(), focusPositionZ(), deltaSeconds)
         }
-        if (!gamePaused && !vehicle.isOccupied) enemies.update(player.x, player.z, deltaSeconds)
+        if (!gamePaused && !vehicle.isOccupied) {
+            enemies.update(player.x, player.z, deltaSeconds, ::isBuildingAt)
+        }
         val missionStatus = mission.update(
             if (vehicle.isOccupied) vehicle.x else player.x,
             if (vehicle.isOccupied) vehicle.z else player.z,
@@ -746,6 +754,44 @@ private class CityRenderer : GLSurfaceView.Renderer {
                     ) return true
                 }
             }
+        }
+        return false
+    }
+
+
+    /** Shared procedural building bounds used by enemy and vehicle collision checks. */
+    private fun isBuildingAt(worldX: Float, worldZ: Float): Boolean {
+        val blockSize = GameConfig.CITY_BLOCK_SIZE
+        val gridX = floor(worldX / blockSize).toInt()
+        val gridZ = floor(worldZ / blockSize).toInt()
+        for (gx in gridX - 1..gridX + 1) {
+            for (gz in gridZ - 1..gridZ + 1) {
+                for (lot in 0..3) {
+                    val buildingX = gx * blockSize + if (lot % 2 == 0) -9.2f else 9.2f
+                    val buildingZ = gz * blockSize + if (lot < 2) -9.2f else 9.2f
+                    val seed = (gx * 73856093) xor (gz * 19349663) xor (lot * 83492791)
+                    val variant = kotlin.math.abs(seed % 5)
+                    val width = 6.8f + (variant % 2) * 0.7f
+                    if (kotlin.math.abs(worldX - buildingX) < width * 0.5f + 1.05f &&
+                        kotlin.math.abs(worldZ - buildingZ) < 4.45f) return true
+                }
+            }
+        }
+        return false
+    }
+
+    /** Vehicle collisions with buildings, traffic and pedestrians apply condition damage. */
+    private fun isVehicleBlocked(worldX: Float, worldZ: Float): Boolean {
+        if (isBuildingAt(worldX, worldZ)) return true
+        for (car in traffic.cars) {
+            val dx = worldX - car.x
+            val dz = worldZ - car.z
+            if (dx * dx + dz * dz < 5.0f) return true
+        }
+        for (person in pedestrians.people) {
+            val dx = worldX - person.x
+            val dz = worldZ - person.z
+            if (dx * dx + dz * dz < 2.0f) return true
         }
         return false
     }
