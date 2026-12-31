@@ -34,7 +34,9 @@ class MainActivity : Activity() {
                 val inCover = renderer.isPlayerInCover()
                 val mission = renderer.missionSnapshot()
                 val radio = renderer.radioSnapshot()
-                hud.post { hud.update(supplies, nearby, inCover = inCover, mission = mission, radio = radio) }
+                val weapon = renderer.weaponSnapshot()
+                val combatMessage = renderer.combatMessage()
+                hud.post { hud.update(supplies, nearby, resultMessage = combatMessage, inCover = inCover, mission = mission, radio = radio, weapon = weapon) }
             }
             hudHandler.postDelayed(this, 300L)
         }
@@ -51,16 +53,22 @@ class MainActivity : Activity() {
             setRenderer(renderer)
             renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
         }
-        hud = GameHudView(this) {
-            postToGame {
-                val result = renderer.interact()
-                val nearby = renderer.nearbyInteraction()
-                val inCover = renderer.isPlayerInCover()
-                val mission = renderer.missionSnapshot()
-                val radio = renderer.radioSnapshot()
-                hud.post { hud.update(result.supplies, nearby, result.message, inCover, mission, radio) }
-            }
-        }
+        hud = GameHudView(
+            this,
+            onInteract = {
+                postToGame {
+                    val result = renderer.interact()
+                    val nearby = renderer.nearbyInteraction()
+                    val inCover = renderer.isPlayerInCover()
+                    val mission = renderer.missionSnapshot()
+                    val radio = renderer.radioSnapshot()
+                    val weapon = renderer.weaponSnapshot()
+                    hud.post { hud.update(result.supplies, nearby, result.message, inCover, mission, radio, weapon) }
+                }
+            },
+            onFire = { postToGame { renderer.fireWeapon() } },
+            onReload = { postToGame { renderer.reloadWeapon() } }
+        )
         val root = FrameLayout(this)
         root.addView(gameSurface, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
