@@ -85,6 +85,14 @@ internal class EnemyController {
         }
     }
 
+    fun restore(saved: List<Enemy>) {
+        enemies.clear()
+        enemies.addAll(saved.map { it.copy() })
+        defeatedCount = enemies.count { it.isDefeated }
+    }
+
+    fun restorePlayerHealth(value: Float) { playerHealth = value.coerceIn(0f, GameConfig.PLAYER_HEALTH) }
+
     fun hitFrom(originX: Float, originZ: Float, yawDegrees: Float, range: Float): Boolean {
         val yaw = Math.toRadians(yawDegrees.toDouble())
         val dirX = sin(yaw).toFloat()
