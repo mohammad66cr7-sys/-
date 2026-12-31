@@ -1,7 +1,11 @@
 package com.projectazad.game
 
+import kotlin.math.atan2
+import kotlin.math.sin
+import kotlin.math.sqrt
+
 /**
- * Frame-rate independent movement for the temporary player placeholder.
+ * Frame-rate independent player movement and procedural locomotion state.
  * Input values are normalized to the range [-1, 1].
  */
 internal class PlayerController {
@@ -10,17 +14,44 @@ internal class PlayerController {
     var z: Float = GameConfig.START_PLAYER_Z
         private set
 
+    var facingYawDegrees: Float = 0f
+        private set
+    var gaitPhase: Float = 0f
+        private set
+    var isMoving: Boolean = false
+        private set
+    var isBoosting: Boolean = false
+        private set
+
+    val legSwing: Float
+        get() = if (isMoving) sin(gaitPhase) * if (isBoosting) 0.78f else 0.58f else 0f
+
+    val bodyBob: Float
+        get() = if (isMoving) kotlin.math.abs(sin(gaitPhase * 2f)) * 0.055f else 0f
+
     fun update(horizontal: Float, vertical: Float, deltaSeconds: Float, boosted: Boolean) {
         val dt = deltaSeconds.coerceIn(0f, GameConfig.MAX_FRAME_DELTA_SECONDS)
         val inputX = horizontal.coerceIn(-1f, 1f)
         val inputZ = vertical.coerceIn(-1f, 1f)
-        val inputLength = kotlin.math.sqrt(inputX * inputX + inputZ * inputZ)
+        val inputLength = sqrt(inputX * inputX + inputZ * inputZ)
         val normalizedX = if (inputLength > 1f) inputX / inputLength else inputX
         val normalizedZ = if (inputLength > 1f) inputZ / inputLength else inputZ
-        val speed = if (boosted) GameConfig.BOOST_SPEED else GameConfig.WALK_SPEED
-        x = (x + normalizedX * speed * dt)
-            .coerceIn(GameConfig.PLAYER_MIN_X, GameConfig.PLAYER_MAX_X)
-        z = (z + normalizedZ * speed * dt)
-            .coerceIn(GameConfig.PLAYER_MIN_Z, GameConfig.PLAYER_MAX_Z)
+
+        isMoving = inputLength > GameConfig.MOVEMENT_INPUT_THRESHOLD
+        isBoosting = isMoving && boosted
+
+        if (isMoving) {
+            val speed = if (isBoosting) GameConfig.BOOST_SPEED else GameConfig.WALK_SPEED
+            x = (x + normalizedX * speed * dt)
+                .coerceIn(GameConfig.PLAYER_MIN_X, GameConfig.PLAYER_MAX_X)
+            z = (z + normalizedZ * speed * dt)
+                .coerceIn(GameConfig.PLAYER_MIN_Z, GameConfig.PLAYER_MAX_Z)
+
+            facingYawDegrees = Math.toDegrees(
+                atan2(normalizedX.toDouble(), normalizedZ.toDouble())
+            ).toFloat()
+            val cadence = if (isBoosting) GameConfig.RUN_CADENCE else GameConfig.WALK_CADENCE
+            gaitPhase = (gaitPhase + cadence * dt) % (Math.PI.toFloat() * 2f)
+        }
     }
 }
