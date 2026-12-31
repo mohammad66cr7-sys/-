@@ -247,12 +247,62 @@ private class CityRenderer : GLSurfaceView.Renderer {
             drawCube(i * 4.2f, 1.0f, 5.5f, 2.8f, 1.5f, 2.8f, 0.38f, 0.48f, 0.56f)
         }
 
-        // Temporary player and parked vehicle placeholders.
-        drawCube(player.x, 0.15f, player.z, 0.65f, 1.2f, 0.5f, 0.12f, 0.28f, 0.82f)
-        drawCube(player.x, 0.95f, player.z, 0.42f, 0.42f, 0.42f, 0.88f, 0.68f, 0.50f)
+        // Procedurally animated humanoid player and parked vehicle placeholder.
+        drawPlayerCharacter()
         drawCube(player.x + 2.1f, -0.12f, player.z - 1.5f, 1.8f, 0.65f, 1.0f, 0.72f, 0.12f, 0.08f)
 
         GLES20.glDisableVertexAttribArray(positionHandle)
+    }
+
+    /**
+     * A lightweight articulated character assembled from colored 3D parts.
+     * The whole model follows movement direction; arms and legs swing in opposition.
+     */
+    private fun drawPlayerCharacter() {
+        val yaw = player.facingYawDegrees
+        val swing = player.legSwing
+        val bob = player.bodyBob
+
+        drawCharacterPart(0f, 1.08f + bob, 0f, 0.62f, 0.82f, 0.34f,
+            0f, yaw, 0f, 0.12f, 0.30f, 0.78f)
+        drawCharacterPart(0f, 1.72f + bob, 0f, 0.40f, 0.42f, 0.40f,
+            0f, yaw, 0f, 0.88f, 0.69f, 0.52f)
+
+        // Upper arms.
+        drawCharacterPart(-0.43f, 1.28f + bob, 0f, 0.22f, 0.62f, 0.24f,
+            swing, yaw, 0f, 0.10f, 0.25f, 0.72f)
+        drawCharacterPart(0.43f, 1.28f + bob, 0f, 0.22f, 0.62f, 0.24f,
+            -swing, yaw, 0f, 0.10f, 0.25f, 0.72f)
+
+        // Legs and dark shoes.
+        drawCharacterPart(-0.17f, 0.53f, 0f, 0.25f, 0.72f, 0.28f,
+            -swing, yaw, 0f, 0.10f, 0.12f, 0.18f)
+        drawCharacterPart(0.17f, 0.53f, 0f, 0.25f, 0.72f, 0.28f,
+            swing, yaw, 0f, 0.10f, 0.12f, 0.18f)
+        drawCharacterPart(-0.17f, 0.12f, 0.10f, 0.29f, 0.18f, 0.42f,
+            0f, yaw, 0f, 0.07f, 0.07f, 0.08f)
+        drawCharacterPart(0.17f, 0.12f, 0.10f, 0.29f, 0.18f, 0.42f,
+            0f, yaw, 0f, 0.07f, 0.07f, 0.08f)
+    }
+
+    private fun drawCharacterPart(
+        localX: Float, localY: Float, localZ: Float,
+        sx: Float, sy: Float, sz: Float,
+        rotationX: Float, rotationY: Float, rotationZ: Float,
+        red: Float, green: Float, blue: Float
+    ) {
+        Matrix.setIdentityM(model, 0)
+        Matrix.translateM(model, 0, player.x, 0f, player.z)
+        Matrix.rotateM(model, 0, rotationY, 0f, 1f, 0f)
+        Matrix.translateM(model, 0, localX, localY, localZ)
+        Matrix.rotateM(model, 0, rotationX, 1f, 0f, 0f)
+        Matrix.rotateM(model, 0, rotationZ, 0f, 0f, 1f)
+        Matrix.scaleM(model, 0, sx, sy, sz)
+        Matrix.multiplyMM(mvp, 0, view, 0, model, 0)
+        Matrix.multiplyMM(mvp, 0, projection, 0, mvp, 0)
+        GLES20.glUniformMatrix4fv(mvpHandle, 1, false, mvp, 0)
+        GLES20.glUniform4f(colorHandle, red, green, blue, 1f)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, 36)
     }
 
     private fun drawCube(
