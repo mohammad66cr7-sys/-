@@ -169,7 +169,7 @@ private class CityRenderer : GLSurfaceView.Renderer {
         -0.5f,-0.5f,-0.5f,  0.5f,-0.5f, 0.5f, -0.5f,-0.5f, 0.5f
     )
 
-    fun hudSnapshot(): HudSnapshot = scene.hudSnapshot()
+    internal fun hudSnapshot(): HudSnapshot = scene.hudSnapshot()
 
     fun setMovement(x: Float, z: Float) {
         moveX = x
