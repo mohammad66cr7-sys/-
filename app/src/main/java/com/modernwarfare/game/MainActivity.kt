@@ -37,7 +37,8 @@ class MainActivity : Activity() {
                 val weapon = renderer.weaponSnapshot()
                 val combatMessage = renderer.combatMessage()
                 val enemyCount = renderer.enemyCount()
-                hud.post { hud.update(supplies, nearby, resultMessage = combatMessage, inCover = inCover, mission = mission, radio = radio, weapon = weapon, enemyCount = enemyCount) }
+                val progression = renderer.progressionSnapshot()
+                hud.post { hud.update(supplies, nearby, resultMessage = combatMessage, inCover = inCover, mission = mission, radio = radio, weapon = weapon, enemyCount = enemyCount, progression = progression) }
             }
             hudHandler.postDelayed(this, 300L)
         }
@@ -65,7 +66,8 @@ class MainActivity : Activity() {
                     val radio = renderer.radioSnapshot()
                     val weapon = renderer.weaponSnapshot()
                     val enemyCount = renderer.enemyCount()
-                    hud.post { hud.update(result.supplies, nearby, result.message, inCover, mission, radio, weapon, enemyCount) }
+                    val progression = renderer.progressionSnapshot()
+                    hud.post { hud.update(result.supplies, nearby, result.message, inCover, mission, radio, weapon, enemyCount, progression) }
                 }
             },
             onFire = { postToGame { renderer.fireWeapon() } },
