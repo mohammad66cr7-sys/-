@@ -9,6 +9,9 @@ internal object GameConfig {
     const val MAX_FRAME_DELTA_SECONDS = 0.05f
     const val WALK_SPEED = 3.9f
     const val BOOST_SPEED = 6.6f
+    const val MOVEMENT_INPUT_THRESHOLD = 0.08f
+    const val WALK_CADENCE = 7.5f
+    const val RUN_CADENCE = 11.5f
     const val PLAYER_MIN_X = -8f
     const val PLAYER_MAX_X = 8f
     const val PLAYER_MIN_Z = -10f
