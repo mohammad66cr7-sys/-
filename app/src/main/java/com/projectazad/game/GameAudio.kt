@@ -12,14 +12,11 @@ import kotlin.math.sin
 internal class GameAudio(context: Context) {
     private val shot = makeTrack(shotSamples())
     private val impact = makeTrack(impactSamples())
-    private val engine = makeTrack(engineSamples())
+    private val engine = makeTrack(engineSamples(), true)
     private var engineRunning = false
     private var released = false
 
-    @Suppress("UNUSED_PARAMETER")
-    constructor(context: Context, unused: Unit = Unit) : this(context)
-
-    private fun makeTrack(samples: ShortArray): AudioTrack {
+    private fun makeTrack(samples: ShortArray, loop: Boolean = false): AudioTrack {
         val attributes = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_GAME)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -36,6 +33,7 @@ internal class GameAudio(context: Context) {
             .setBufferSizeInBytes(samples.size * 2)
             .build()
         track.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
+        if (loop) track.setLoopPoints(0, samples.size, -1)
         track.setVolume(0.7f)
         return track
     }
@@ -65,7 +63,7 @@ internal class GameAudio(context: Context) {
                 }
             }
         } else if (engineRunning) {
-            runCatching { engine.pause(); engine.flush() }
+            runCatching { engine.pause(); engine.setPlaybackHeadPosition(0) }
             engineRunning = false
         }
     }
