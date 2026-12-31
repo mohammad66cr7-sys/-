@@ -302,3 +302,11 @@ This is the foundation prototype, not yet a complete open-world game.
 - Expanded building collision bounds to include the visible base and parapet overhang, reducing edge clipping for the player and follow camera.
 - Preserved the existing streamed grid, traffic, pedestrians, missions, combat, vehicle, and touch controls.
 - This remains procedural low-poly architecture; it is not photorealistic authored environment art. No tests were run and no APK was built in this intermediate stage, as requested.
+
+
+## Stage 35 — oriented vehicle collision refinement
+
+- Replaced the player vehicle's broad circular traffic collision check with a separating-axis rectangle overlap test that accounts for both cars' headings and dimensions.
+- Vehicle-versus-pedestrian checks now measure distance to the nearest point on the oriented vehicle footprint, reducing false collisions around empty corner space while retaining a safety margin.
+- Kept the existing building footprint samples, impact rollback, vehicle condition damage, traffic movement, and all prior gameplay systems.
+- This is still simplified arcade collision, not a suspension/tire simulation or a full rigid-body physics solver. No intermediate tests were run and no APK was built; final validation and packaging remain reserved for the end of the project.
