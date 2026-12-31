@@ -161,7 +161,7 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
         spawnData.forEach { (id, position, patrol) ->
             val navigation = EnemyNavigation { from, destination ->
                 destination.x in -47f..47f && destination.z in -47f..47f &&
-                    !CollisionWorld.segmentBlocked(from.x, from.z, destination.x, destination.z, 0.42f)
+                    CollisionWorld.nextWaypoint(from.x, from.z, destination.x, destination.z, 0.42f) != null
             }
             val ai = EnemyAiController(id, patrol, emptyList(), navigation)
             val target = CombatTarget(id, position + CombatVec3(0f, 0.9f, 0f), 0.48f, 100f, armor = 8f)
@@ -190,10 +190,16 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
                 )
             )
             decision.movementTarget?.let { target ->
-                enemy.ai.advanceToward(target, dt, resolveMovement = { from, dx, dz ->
-                    val moved = CollisionWorld.moveActor(from.x, from.z, dx, dz, 0.42f)
-                    CombatVec3(moved.x, from.y, moved.z)
-                })
+                val waypoint = CollisionWorld.nextWaypoint(
+                    enemy.ai.position.x, enemy.ai.position.z, target.x, target.z, 0.42f
+                )
+                if (waypoint != null) {
+                    enemy.ai.advanceToward(CombatVec3(waypoint.x, enemy.ai.position.y, waypoint.z), dt,
+                        resolveMovement = { from, dx, dz ->
+                            val moved = CollisionWorld.moveActor(from.x, from.z, dx, dz, 0.42f)
+                            CombatVec3(moved.x, from.y, moved.z)
+                        })
+                }
             }
             enemy.target.moveTo(enemy.ai.position + CombatVec3(0f, 0.9f, 0f))
             if (decision.shouldFire && enemy.attackCooldown <= 0f) {
