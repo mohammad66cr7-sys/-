@@ -20,6 +20,9 @@ internal class PlayerController {
     var cameraMode = CameraMode.THIRD_PERSON
         private set
 
+    var movementAmount: Float = 0f
+        private set
+
     private var moveX = 0f
     private var moveY = 0f
     private var lookX = 0f
@@ -52,6 +55,7 @@ internal class PlayerController {
         val forwardZ = -cos(radians)
         val rightX = cos(radians)
         val rightZ = sin(radians)
+        movementAmount = kotlin.math.sqrt(moveX * moveX + moveY * moveY).coerceIn(0f, 1f)
         val speed = 4.2f
         val dx = (rightX * moveX + forwardX * moveY) * speed * dt
         val dz = (rightZ * moveX + forwardZ * moveY) * speed * dt
