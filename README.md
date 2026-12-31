@@ -319,3 +319,26 @@ This is the foundation prototype, not yet a complete open-world game.
 - Kept the wheel/tire geometry, vehicle transform, steering, collision, damage, and all earlier gameplay systems intact.
 - This is a procedural visual detail, not a physically simulated wheel assembly; suspension, tire deformation, and high-resolution authored rims remain future work.
 - No intermediate tests were run and no APK was built. Final validation and packaging remain reserved for the end of the project.
+
+
+## Stage 37 — ambient traffic wheel animation
+
+- Extended the existing metallic spoke detail to nearby ambient traffic vehicles, not only the player-controlled car.
+- Each traffic car's wheel rotation follows its signed lane speed and direction, including opposite-flow lanes.
+- Added a configurable wheel-center height so the smaller traffic-car wheel geometry keeps the spokes aligned with its hub.
+- Preserved the existing traffic population, vehicle transforms, and distance culling.
+- This remains procedural low-poly wheel detailing; it does not simulate tire deformation, suspension, or physically based rolling contact.
+
+## Stage 38 — pedestrian walking gait
+
+- Added direction-aware pedestrian facing based on each sidewalk agent's travel axis and direction.
+- Added alternating upper/lower leg swing and counter-swinging arms driven by the existing pedestrian animation phase.
+- Retained pedestrian movement, clothing colors, head/torso rendering, and distance culling.
+- The gait is a lightweight procedural animation, not motion-captured movement or a skeletal rig.
+
+## Stage 39 — sidearm visual detailing
+
+- Added a visible trigger guard and trigger, magazine floor plate, and rear sight to the existing rigid sidearm model.
+- Kept the weapon's local orientation aligned with the player facing direction and preserved existing firing/reload gameplay.
+- These additions improve the weapon silhouette but do not constitute a high-detail authored firearm asset or a physically animated slide/reload mechanism.
+- No intermediate tests were run and no APK was built; final validation and packaging remain reserved for the end of the project.
