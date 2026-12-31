@@ -84,13 +84,13 @@ internal class GameAudio(context: Context) {
     }
 
     private fun shotSamples(): ShortArray = synth(0.13f) { t, duration ->
-        val envelope = (1f - t / duration).coerceAtLeast(0f)
-        val frequency = 145f - 85f * (t / duration)
-        sin(2.0 * PI * frequency * t).toFloat() * envelope * 0.72f
+        val envelope = (1.0 - t / duration).coerceAtLeast(0.0)
+        val frequency = 145.0 - 85.0 * (t / duration)
+        (sin(2.0 * PI * frequency * t) * envelope * 0.72).toFloat()
     }
 
     private fun impactSamples(): ShortArray = synth(0.19f) { t, duration ->
-        val envelope = (1f - t / duration).coerceAtLeast(0f)
+        val envelope = (1.0 - t / duration).coerceAtLeast(0.0)
         val noise = sin(t * 913.0) * 0.42 + sin(t * 1731.0) * 0.25
         (noise * envelope).toFloat()
     }
