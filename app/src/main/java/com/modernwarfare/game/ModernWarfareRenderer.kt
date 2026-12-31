@@ -16,6 +16,7 @@ class ModernWarfareRenderer : GLSurfaceView.Renderer {
     private lateinit var cube: CubeMesh
     private val camera = Camera3D()
     private val player = PlayerController()
+    private val animation = CharacterAnimationController()
     private var lastFrameNanos = 0L
     private val model = FloatArray(16)
     private val mvp = FloatArray(16)
@@ -44,6 +45,7 @@ class ModernWarfareRenderer : GLSurfaceView.Renderer {
         val dt = if (lastFrameNanos == 0L) 0f else (now - lastFrameNanos) / 1_000_000_000f
         lastFrameNanos = now
         player.update(dt, camera)
+        animation.update(dt, player.movementAmount)
         camera.update()
         drawDistrict()
     }
