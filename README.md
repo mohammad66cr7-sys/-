@@ -263,3 +263,15 @@ This is the foundation prototype, not yet a complete open-world game.
 - Preserved the existing movement-driven limb animation and facing direction.
 - This is still procedural low-poly geometry assembled from scaled sphere meshes. It is an intermediate visual improvement, not a photorealistic scanned character or a full skeletal animation rig.
 - No APK was built and no tests were run in this intermediate stage, as requested.
+
+
+## Stage 31 — character mesh, weapon silhouette, and vehicle collision refinement
+
+- Added a dedicated tapered, multi-ring anatomical mesh with smooth profile transitions for the player, enemies, and streamed pedestrians, replacing the previous sphere-only limb rendering on those character parts.
+- Kept separate upper/lower limbs, clothing color regions, head landmarks, and movement-driven swing animation.
+- Reworked the sidearm rendering so rigid components use box geometry rather than being distorted by the soft anatomical mesh.
+- Expanded the vehicle collision footprint to sample the body corners and center, rotating those samples with the car heading.
+- Increased vehicle clearance against nearby traffic and pedestrians.
+- Vehicle entry is rejected when the spawn point is obstructed; exiting searches nearby side/rear positions and avoids placing the player inside a building or another agent.
+- These are procedural low-poly improvements. They do not yet provide photorealistic scanned assets, a full skeletal rig, physically based materials, or a hand-authored city. Those require dedicated model/texture assets and a larger rendering upgrade.
+- No APK was built and no tests were run in this intermediate stage, consistent with the project's release-only validation plan.
