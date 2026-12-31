@@ -40,6 +40,9 @@ The current district is a structural prototype made from simple geometry to esta
 ## Stage 6 status
 The combat layer now consumes a valid weapon shot, resolves the nearest living target using temporary collision spheres, applies armor-adjusted damage, and supports optional ray occluders. This is a deterministic gameplay foundation only: it is not yet wired to touch controls, the camera, rendered projectiles, authored world collision, enemy AI, hit reactions, or sound. Those integrations remain future work.
 
+## Stage 13 status
+A deterministic campaign mission controller now defines the first Persian mission, «عملیات سپیده‌دم», with ordered rally-point, supply-cache interaction, and extraction objectives. Player position automatically advances location objectives, and the interaction system reports the matching supply-cache interaction. The HUD displays the mission title and current objective/status. Elimination events and mission failure APIs are exposed for later combat/encounter integration; no enemy-elimination objective is currently active because combat targets are not yet connected to campaign scripting. Mission progress is in-memory only and does not persist across app restarts.
+
 ## Stage 12 status
 A Persian HUD overlay now displays player health with a bar, reserve ammunition, equipment charges, cover state, contextual nearby-object prompts and interaction feedback. The on-screen interaction button invokes the world interaction system, while a lightweight refresh loop updates proximity prompts and supplies. The overlay is a native Android Canvas view layered over the OpenGL surface. It is an initial functional HUD, not a final visual design; weapon magazine synchronization, mission objective display, minimap, reticle, accessibility scaling and device layout testing remain future work.
 
@@ -84,7 +87,8 @@ GitHub Actions runs Android debug compilation on pushes to `project-war` and can
 - [ ] Connect enemy decisions to navmesh movement, player perception, weapon/combat, animation and encounter scripting
 - [x] Initial bounded building/window damage state, radial explosion API and debris rendering foundation (not yet connected to combat input)
 - [ ] Production fracture meshes, glass effects, debris collision, dust/audio and combat integration
-- [ ] Campaign missions, dialogue, and Persian localization
+- [x] Initial campaign mission progression and Persian objective HUD (first mission; event-driven foundation)
+- [ ] Campaign dialogue, additional missions, save/load persistence and full encounter integration
 - [ ] Progression, equipment, and save system
 - [ ] Optimization, device testing, and release APK
 
