@@ -8,6 +8,8 @@ import android.os.Bundle
 import android.opengl.GLSurfaceView
 import android.view.MotionEvent
 import android.view.WindowManager
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
 class MainActivity : Activity() {
@@ -106,7 +108,7 @@ class MainActivity : Activity() {
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_CANCEL -> {
                 if (event.getPointerId(index) == activePointer) {
-                    if (leftSide) renderer.setMovement(0f, 0f)
+                    if (leftSide) postToGame { renderer.setMovement(0f, 0f) }
                     else if (!moved && event.eventTime - downTime < 350L) postToGame { renderer.toggleCamera() }
                     activePointer = -1
                 }
@@ -128,7 +130,17 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         hudHandler.removeCallbacks(hudRefresh)
-        if (::gameSurface.isInitialized) gameSurface.onPause()
+        if (::gameSurface.isInitialized && ::renderer.isInitialized) {
+            val saved = CountDownLatch(1)
+            gameSurface.queueEvent {
+                renderer.saveGame()
+                saved.countDown()
+            }
+            try { saved.await(1500L, TimeUnit.MILLISECONDS) } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            }
+            gameSurface.onPause()
+        }
         super.onPause()
     }
 }
