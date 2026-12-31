@@ -234,3 +234,13 @@ This is the foundation prototype, not yet a complete open-world game.
 - Corrected floating-point type mismatches in the procedural PCM sound synthesis identified by the first final validation run.
 - The correction keeps the generated shot, impact, and engine sound waveforms unchanged in intent while making the sample envelope and frequency calculations consistently use double precision before conversion to PCM.
 - The final Android validation workflow is being rerun from the corrected source. The release APK workflow remains manual-only and will be started after validation succeeds.
+
+## Stage 29 — final validation and APK build
+
+- GitHub Actions validation completed successfully on the final game source: `testDebugUnitTest assembleDebug` passed (run 52959231590).
+- The release build completed successfully with `gradle assembleRelease` (run 52959231714).
+- The release APK was signed in CI and verified with Android `apksigner verify`.
+- Uploaded installable artifact: `project-azad-final-signed-apk` (artifact ID 18327781249; SHA-256 `66efe56cdbbf1cb3aa77b4805ced55729529422b13aa8f7b3596fec84cbdf385`).
+- The APK workflow has been returned to manual-only mode after the one final build.
+- Validation confirms Gradle tasks, Kotlin compilation, APK packaging, signing, and signature verification. It does not replace a visual playtest on a physical Android device.
+- CI generated a temporary signing key for this one-time APK. A future APK signed with a different generated key may require uninstalling this build before installing the newer one.
