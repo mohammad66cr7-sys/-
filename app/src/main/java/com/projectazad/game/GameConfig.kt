@@ -9,6 +9,12 @@ internal object GameConfig {
     const val MAX_FRAME_DELTA_SECONDS = 0.05f
     const val WALK_SPEED = 3.9f
     const val BOOST_SPEED = 6.6f
+    const val VEHICLE_MAX_SPEED = 19f
+    const val VEHICLE_BOOST_SPEED = 26f
+    const val VEHICLE_ACCELERATION = 13f
+    const val VEHICLE_BRAKING = 21f
+    const val VEHICLE_DRAG = 4.5f
+    const val VEHICLE_STEER_RATE = 105f
     const val MOVEMENT_INPUT_THRESHOLD = 0.08f
     const val WALK_CADENCE = 7.5f
     const val RUN_CADENCE = 11.5f
