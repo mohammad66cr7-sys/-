@@ -207,6 +207,7 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
     private var lampPositionsHandle = 0
     private var nightFactorHandle = 0
     private var worldTimeSeconds = 0f
+    private val lampPositionBuffer = FloatArray(12)
     private var materialAtlas = 0
     private val projection = FloatArray(16)
     private val view = FloatArray(16)
@@ -770,13 +771,19 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
         val centerX = floor(focusPositionX() / block).toInt() * block
         val centerZ = floor(focusPositionZ() / block).toInt() * block
         val offset = GameConfig.CITY_ROAD_WIDTH * 0.5f + 1.25f
-        val lamps = floatArrayOf(
-            centerX - offset, 2.88f, centerZ - offset,
-            centerX + offset, 2.88f, centerZ - offset,
-            centerX - offset, 2.88f, centerZ + offset,
-            centerX + offset, 2.88f, centerZ + offset
-        )
-        GLES20.glUniform3fv(lampPositionsHandle, 4, lamps, 0)
+        lampPositionBuffer[0] = centerX - offset
+        lampPositionBuffer[1] = 2.88f
+        lampPositionBuffer[2] = centerZ - offset
+        lampPositionBuffer[3] = centerX + offset
+        lampPositionBuffer[4] = 2.88f
+        lampPositionBuffer[5] = centerZ - offset
+        lampPositionBuffer[6] = centerX - offset
+        lampPositionBuffer[7] = 2.88f
+        lampPositionBuffer[8] = centerZ + offset
+        lampPositionBuffer[9] = centerX + offset
+        lampPositionBuffer[10] = 2.88f
+        lampPositionBuffer[11] = centerZ + offset
+        GLES20.glUniform3fv(lampPositionsHandle, 4, lampPositionBuffer, 0)
         GLES20.glUniform1f(nightFactorHandle, (1f - daylight).coerceIn(0f, 1f))
     }
 
