@@ -53,6 +53,7 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
                 interactions.restore(PlayerSupplies(saved.reserveAmmo, saved.health, saved.equipmentCharges),
                     saved.inCover, saved.objectStates)
                 mission.restore(saved.missionIndex, saved.missionStatus)
+                weapon.restoreAmmo(saved.weaponMagazine, saved.weaponReserve)
             }
             saveLoaded = true
         }
@@ -149,6 +150,9 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
     fun triggerExplosion(x: Float, y: Float, z: Float, radius: Float, damage: Float): Int = destruction.explosion(x, y, z, radius, damage)
     fun interact(): InteractionResult {
         val result = interactions.interact(player.x, player.z)
+        if (result.objectId == "ammo_cache_a" && result.message.contains("فشنگ ذخیره دریافت شد")) {
+            weapon.addReserveAmmo(30)
+        }
         mission.reportInteraction(result.objectId)
         return result
     }
@@ -157,11 +161,12 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
     fun isPlayerInCover(): Boolean = interactions.isInCover()
     fun saveGame(): Boolean {
         val supplies = interactions.supplies()
+        val weaponState = weapon.snapshot
         return saveStore.save(GameSaveData(
             player.x, player.z, player.yaw, player.pitch, player.cameraMode.name,
             supplies.reserveAmmo, supplies.health, supplies.equipmentCharges,
             interactions.isInCover(), interactions.saveState(),
-            mission.saveIndex(), mission.saveStatus()
+            mission.saveIndex(), mission.saveStatus(), weaponState.magazineAmmo, weaponState.reserveAmmo
         ))
     }
     fun missionSnapshot(): MissionSnapshot = mission.snapshot()
