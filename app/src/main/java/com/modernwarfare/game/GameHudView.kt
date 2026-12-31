@@ -21,8 +21,12 @@ internal class GameHudView(context: Context, private val onInteract: () -> Unit)
     private var missionTitle = "عملیات سپیده‌دم"
     private var missionObjective = "در حال آماده‌سازی ماموریت"
     private var missionStatus = MissionStatus.ACTIVE
+    private var radioSpeaker = "فرمانده"
+    private var radioLine = ""
+    private var radioPriority = RadioPriority.INFO
+    private var radioVisible = false
 
-    fun update(supplies: PlayerSupplies, nearby: WorldObject?, resultMessage: String? = null, inCover: Boolean = cover, mission: MissionSnapshot? = null) {
+    fun update(supplies: PlayerSupplies, nearby: WorldObject?, resultMessage: String? = null, inCover: Boolean = cover, mission: MissionSnapshot? = null, radio: RadioSnapshot? = null) {
         health = supplies.health.coerceIn(0, 100)
         reserveAmmo = supplies.reserveAmmo.coerceAtLeast(0)
         equipment = supplies.equipmentCharges.coerceAtLeast(0)
@@ -36,6 +40,12 @@ internal class GameHudView(context: Context, private val onInteract: () -> Unit)
             null -> "چیزی برای تعامل نزدیک نیست"
         }
         if (resultMessage != null) message = resultMessage
+        if (radio != null) {
+            radioSpeaker = radio.speaker
+            radioLine = radio.text
+            radioPriority = radio.priority
+            radioVisible = radio.visible
+        }
         if (mission != null) {
             missionTitle = mission.title
             missionObjective = "${mission.objectiveIndex}/${mission.objectiveCount}  ${mission.objectiveTitle}"
@@ -71,6 +81,23 @@ internal class GameHudView(context: Context, private val onInteract: () -> Unit)
             else -> missionObjective
         }
         canvas.drawText(statusText, left + 12f * s, missionY + 42f * s, small)
+
+        if (radioVisible && radioLine.isNotBlank()) {
+            val radioTop = height - 142f * s
+            canvas.drawRoundRect(left, radioTop, left + width, radioTop + 62f * s,
+                10f * s, 10f * s, panel)
+            val radioTitle = Paint(text).apply {
+                color = when (radioPriority) {
+                    RadioPriority.INFO -> 0xFF9FD4FF.toInt()
+                    RadioPriority.WARNING -> 0xFFFFD166.toInt()
+                    RadioPriority.CRITICAL -> 0xFFFF7770.toInt()
+                }
+            }
+            canvas.drawText("ارتباط رادیویی • $radioSpeaker", left + 12f * s, radioTop + 21f * s, radioTitle)
+            val radioBody = Paint(small).apply { textSize = 10f * s }
+            val safeLine = if (radioLine.length > 52) radioLine.take(49) + "..." else radioLine
+            canvas.drawText(safeLine, left + 12f * s, radioTop + 44f * s, radioBody)
+        }
 
         val bw = 174f * s
         val bh = 54f * s
