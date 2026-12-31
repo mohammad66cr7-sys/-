@@ -23,6 +23,7 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
     private val destruction = DestructionSystem.forCity()
     private val interactions = WorldInteractionSystem()
     private val mission = MissionController()
+    private val radio = RadioController()
     private var lastFrameNanos = 0L
     private val model = FloatArray(16)
     private val mvp = FloatArray(16)
@@ -52,6 +53,8 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
         lastFrameNanos = now
         player.update(dt, camera)
         mission.updatePlayerPosition(player.x, player.z)
+        radio.observeMission(mission.snapshot())
+        radio.update(dt)
         destruction.update(dt)
         animation.update(dt, player.movementAmount)
         if (player.movementAmount > 0.12f) {
@@ -86,6 +89,9 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
     fun playerSupplies(): PlayerSupplies = interactions.supplies()
     fun isPlayerInCover(): Boolean = interactions.isInCover()
     fun missionSnapshot(): MissionSnapshot = mission.snapshot()
+    fun radioSnapshot(): RadioSnapshot = radio.snapshot()
+    fun reportRadioWarning(text: String) { radio.reportWarning(text) }
+    fun reportRadioCritical(text: String) { radio.reportCritical(text) }
     fun reportMissionElimination(targetId: String) { mission.reportElimination(targetId) }
     fun failMission(reason: String) { mission.fail(reason) }
 
