@@ -36,6 +36,14 @@ internal class HudOverlay(context: Context, private val gameView: GameView) : Vi
  text.textSize=12f*d; val sw=text.measureText(status)+22f*d
  rect.set((width-sw)/2f,height-42f*d,(width+sw)/2f,height-12f*d); canvas.drawRoundRect(rect,8f*d,8f*d,panel)
  canvas.drawText(status,(width-text.measureText(status))/2f,height-22f*d,text)
+ val missionTop = height - 112f*d
+ rect.set(14f*d, missionTop, 14f*d + 280f*d, missionTop + 58f*d)
+ canvas.drawRoundRect(rect, 9f*d, 9f*d, panel)
+ text.textSize = 12f*d
+ canvas.drawText(s.missionTitle, 26f*d, missionTop + 20f*d, text)
+ muted.textSize = 10f*d
+ canvas.drawText(s.missionObjective, 26f*d, missionTop + 39f*d, muted)
+ if (s.missionComplete) canvas.drawText("+${s.missionReward} CREDITS", 26f*d, missionTop + 52f*d, muted)
  postInvalidateOnAnimation()
  }
 }
