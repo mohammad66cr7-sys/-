@@ -44,6 +44,44 @@ internal class HudOverlay(context: Context, private val gameView: GameView) : Vi
  muted.textSize = 10f*d
  canvas.drawText(s.missionObjective, 26f*d, missionTop + 39f*d, muted)
  if (s.missionComplete) canvas.drawText("+${s.missionReward} CREDITS", 26f*d, missionTop + 52f*d, muted)
+
+  // Compact live minimap: nearby road grid, player heading, mission waypoint and hostiles.
+  val mapSize = 116f*d
+  val mapRight = width - 14f*d
+  val mapLeft = mapRight - mapSize
+  val mapTop = 98f*d
+  rect.set(mapLeft, mapTop, mapRight, mapTop + mapSize)
+  canvas.drawRoundRect(rect, 12f*d, 12f*d, panel)
+  val cx = mapLeft + mapSize*0.5f
+  val cy = mapTop + mapSize*0.5f
+  val clip = canvas.save()
+  canvas.clipRect(mapLeft + 5f*d, mapTop + 5f*d, mapRight - 5f*d, mapTop + mapSize - 5f*d)
+  val gridPaint = Paint(3).apply { color = Color.argb(125, 185, 194, 198); strokeWidth = 5f*d }
+  for (offset in -2..2) {
+   val px = cx + offset*mapSize/4f
+   val py = cy + offset*mapSize/4f
+   canvas.drawLine(px, mapTop, px, mapTop+mapSize, gridPaint)
+   canvas.drawLine(mapLeft, py, mapRight, py, gridPaint)
+  }
+  fun mapX(wx: Float) = cx + ((wx-s.worldX)/GameConfig.CITY_BLOCK_SIZE).coerceIn(-1.8f,1.8f)*mapSize/4f
+  fun mapY(wz: Float) = cy + ((wz-s.worldZ)/GameConfig.CITY_BLOCK_SIZE).coerceIn(-1.8f,1.8f)*mapSize/4f
+  val waypointPaint = Paint(3).apply { color = Color.rgb(255, 205, 55) }
+  if (!s.missionComplete && s.missionObjective.contains("Reach", true)) {
+   canvas.drawCircle(mapX(s.missionMarkerX), mapY(s.missionMarkerZ), 4.5f*d, waypointPaint)
+  }
+  val enemyPaint = Paint(3).apply { color = Color.rgb(230, 72, 62) }
+  for (enemy in s.enemyPositions) canvas.drawCircle(mapX(enemy.first), mapY(enemy.second), 3f*d, enemyPaint)
+  val playerPaint = Paint(3).apply { color = Color.rgb(70, 220, 130); style = Paint.Style.FILL }
+  canvas.save(); canvas.rotate(-s.headingDegrees, cx, cy)
+  val arrow = android.graphics.Path().apply { moveTo(cx, cy-8f*d); lineTo(cx-5f*d, cy+5f*d); lineTo(cx, cy+2f*d); lineTo(cx+5f*d, cy+5f*d); close() }
+  canvas.drawPath(arrow, playerPaint); canvas.restore()
+  canvas.restoreToCount(clip)
+  muted.textSize = 9f*d
+  canvas.drawText("N", cx-3f*d, mapTop+13f*d, muted)
+  canvas.drawText("MAP", mapLeft+8f*d, mapTop+mapSize-8f*d, muted)
+  val heading = ((s.headingDegrees%360f)+360f)%360f
+  val compass = when { heading < 45f || heading >= 315f -> "N"; heading < 135f -> "E"; heading < 225f -> "S"; else -> "W" }
+  canvas.drawText("HEADING $compass ${heading.toInt()}°", mapLeft-2f*d, mapTop+mapSize+15f*d, muted)
  postInvalidateOnAnimation()
  }
 }
