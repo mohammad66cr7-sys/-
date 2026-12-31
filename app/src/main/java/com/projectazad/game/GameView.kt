@@ -347,10 +347,18 @@ private class CityRenderer : GLSurfaceView.Renderer {
         val yaw = if (vehicle.isOccupied) Math.toRadians(vehicle.yawDegrees.toDouble()) else 0.0
         val cameraBackX = if (vehicle.isOccupied) -kotlin.math.sin(yaw).toFloat() * 11f else 7f
         val cameraBackZ = if (vehicle.isOccupied) -kotlin.math.cos(yaw).toFloat() * 11f else 11f
+        val cameraTargetY = if (vehicle.isOccupied) 2.25f else 2.0f
+        val desiredCameraX = focusX + cameraBackX
+        val desiredCameraY = 8.5f
+        val desiredCameraZ = focusZ + cameraBackZ
+        val safeCamera = resolveCameraCollision(
+            focusX, cameraTargetY, focusZ,
+            desiredCameraX, desiredCameraY, desiredCameraZ
+        )
         Matrix.setLookAtM(
             view, 0,
-            focusX + cameraBackX, 8.5f, focusZ + cameraBackZ,
-            focusX, 0.5f, focusZ,
+            safeCamera[0], safeCamera[1], safeCamera[2],
+            focusX, cameraTargetY, focusZ,
             0f, 1f, 0f
         )
 
@@ -380,6 +388,66 @@ private class CityRenderer : GLSurfaceView.Renderer {
         }
 
         GLES20.glDisableVertexAttribArray(positionHandle)
+    }
+
+    /**
+     * Shortens the follow-camera arm before it intersects a streamed building.
+     * Sampling the arm also prevents the camera from jumping through corners.
+     */
+    private fun resolveCameraCollision(
+        startX: Float, startY: Float, startZ: Float,
+        endX: Float, endY: Float, endZ: Float
+    ): FloatArray {
+        val dx = endX - startX
+        val dy = endY - startY
+        val dz = endZ - startZ
+        val distance = kotlin.math.sqrt(dx * dx + dy * dy + dz * dz)
+        val steps = (distance / 0.30f).toInt().coerceAtLeast(1)
+        var safeT = 1f
+
+        for (step in 1..steps) {
+            val t = step.toFloat() / steps
+            val sampleX = startX + dx * t
+            val sampleY = startY + dy * t
+            val sampleZ = startZ + dz * t
+            if (isCameraInsideBuilding(sampleX, sampleY, sampleZ)) {
+                safeT = ((step - 1).toFloat() / steps - 0.045f).coerceAtLeast(0.08f)
+                break
+            }
+        }
+
+        return floatArrayOf(
+            startX + dx * safeT,
+            startY + dy * safeT,
+            startZ + dz * safeT
+        )
+    }
+
+    private fun isCameraInsideBuilding(cameraX: Float, cameraY: Float, cameraZ: Float): Boolean {
+        val blockSize = GameConfig.CITY_BLOCK_SIZE
+        val gridX = floor(cameraX / blockSize).toInt()
+        val gridZ = floor(cameraZ / blockSize).toInt()
+        val clearance = 0.48f
+
+        for (gx in gridX - 1..gridX + 1) {
+            for (gz in gridZ - 1..gridZ + 1) {
+                for (lot in 0..3) {
+                    val buildingX = gx * blockSize + if (lot % 2 == 0) -9.2f else 9.2f
+                    val buildingZ = gz * blockSize + if (lot < 2) -9.2f else 9.2f
+                    val seed = (gx * 73856093) xor (gz * 19349663) xor (lot * 83492791)
+                    val variant = kotlin.math.abs(seed % 5)
+                    val height = 4.5f + variant * 1.45f
+                    val width = 6.8f + (variant % 2) * 0.7f
+                    val depth = 6.8f
+
+                    if (cameraY > -0.55f && cameraY < height + clearance &&
+                        kotlin.math.abs(cameraX - buildingX) < width * 0.5f + clearance &&
+                        kotlin.math.abs(cameraZ - buildingZ) < depth * 0.5f + clearance
+                    ) return true
+                }
+            }
+        }
+        return false
     }
 
     private fun focusPositionX(): Float = if (vehicle.isOccupied) vehicle.x else player.x
