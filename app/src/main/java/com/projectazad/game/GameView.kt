@@ -1022,6 +1022,12 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
             drawVehicleLocalPart(x, z, side * 0.72f, 1.83f, 0.72f, 0.35f, 0.22f, 0.08f, yaw, 0.95f, 0.82f, 0.52f)
             drawVehicleLocalPart(x, z, side * 0.72f, -1.83f, 0.72f, 0.35f, 0.22f, 0.08f, yaw, 0.72f, 0.04f, 0.035f)
         }
+        // Animated wheel spokes make wheel rotation readable while driving.
+        val wheelSpin = vehicle.speed * 115f
+        for (side in floatArrayOf(-1f, 1f)) {
+            drawVehicleWheelDetail(x, z, side * 1.17f, -1.15f, yaw, wheelSpin)
+            drawVehicleWheelDetail(x, z, side * 1.17f, 1.15f, yaw, wheelSpin)
+        }
         if (vehicle.health < 65f) {
             val smoke = ((65f - vehicle.health) / 65f).coerceIn(0.15f, 1f)
             val smokeX = x + kotlin.math.cos(Math.toRadians(yaw.toDouble())).toFloat() * -0.28f +
@@ -1032,6 +1038,33 @@ private class CityRenderer(private val audio: GameAudio) : GLSurfaceView.Rendere
                 0.22f * smoke, 0.23f * smoke, 0.24f * smoke, 5)
             if (vehicle.health < 35f) drawSphere(smokeX + 0.15f, 1.62f, smokeZ - 0.08f,
                 0.16f, 0.24f, 0.16f, 0.28f, 0.29f, 0.30f, 5)
+        }
+    }
+
+    /** Draw four metallic spokes on the visible outer face of a wheel. */
+    private fun drawVehicleWheelDetail(
+        x: Float, z: Float, localX: Float, localZ: Float, yaw: Float, spinDegrees: Float
+    ) {
+        for (spoke in 0 until 4) {
+            Matrix.setIdentityM(model, 0)
+            Matrix.translateM(model, 0, x, 0f, z)
+            Matrix.rotateM(model, 0, yaw, 0f, 1f, 0f)
+            Matrix.translateM(model, 0, localX, 0.38f, localZ)
+            Matrix.rotateM(model, 0, spinDegrees + spoke * 90f, 1f, 0f, 0f)
+            Matrix.scaleM(model, 0, 0.055f, 0.22f, 0.065f)
+            setMaterial(5)
+            Matrix.multiplyMM(mvp, 0, view, 0, model, 0)
+            Matrix.multiplyMM(mvp, 0, projection, 0, mvp, 0)
+            GLES20.glUniformMatrix4fv(mvpHandle, 1, false, mvp, 0)
+            GLES20.glUniformMatrix4fv(modelHandle, 1, false, model, 0)
+            GLES20.glUniform4f(colorHandle, 0.58f, 0.61f, 0.64f, 1f)
+            vertices.position(0)
+            GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 8 * Float.SIZE_BYTES, vertices)
+            vertices.position(3)
+            GLES20.glVertexAttribPointer(uvHandle, 2, GLES20.GL_FLOAT, false, 8 * Float.SIZE_BYTES, vertices)
+            vertices.position(5)
+            GLES20.glVertexAttribPointer(normalHandle, 3, GLES20.GL_FLOAT, false, 8 * Float.SIZE_BYTES, vertices)
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, 36)
         }
     }
 
