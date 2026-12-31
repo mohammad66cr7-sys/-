@@ -1,33 +1,27 @@
 # PROJECT AZAD
 
-A native Android open-world action game prototype built directly with Kotlin and OpenGL ES 2.0.
+An engine-free native Android open-world game project written in Kotlin and rendered directly with OpenGL ES 2.0.
 
 **No Unity, Godot, Unreal Engine, or third-party game engine is used.**
 
-## Prototype 0.1
-- Native Android application (landscape)
-- Direct OpenGL ES rendering
-- Small 3D city block with roads and buildings
-- Third-person player placeholder
-- Touch movement on the left side; hold the right side for a speed boost
-- GitHub Actions workflow to build a debug APK
+## Stage 1 — foundation
 
-## Build
-Open this repository in Android Studio, or run:
+- Native Android application configured for landscape play.
+- Full-screen immersive game window and Android lifecycle handling.
+- OpenGL ES 2.0 renderer with shader compilation and program-link checks.
+- Perspective projection, depth testing, and a third-person follow camera.
+- Frame-rate independent player movement with a capped frame delta.
+- Separate shared game configuration and player movement controller.
+- Multi-touch controls: left-side virtual joystick and independently held right-side speed boost.
+- Initial 3D blockout containing ground, a road, buildings, a player placeholder, and a vehicle placeholder.
+- APK workflow is manual only. APK creation is reserved for the final project stage.
 
-```bash
-gradle assembleDebug
-```
+## Development rule
 
-The APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
+Each stage extends the existing code. Features from earlier stages must remain in place unless a deliberate replacement is needed and documented. Do not build an APK during intermediate stages.
 
-GitHub Actions builds the APK on pushes to the default branch or by manual workflow dispatch. Download the artifact from the workflow run.
+## Final build
 
-## Roadmap
-1. Camera and character controller
-2. Vehicle entry, driving, and exit
-3. Weapons, aiming, and health
-4. Mission system and NPCs
-5. Larger optimized city and mobile performance testing
+At the final release stage, run the GitHub Actions workflow manually. The release APK will be uploaded as the workflow artifact after a successful build.
 
-This is an early playable foundation, not a finished GTA-scale game.
+This is the foundation prototype, not yet a complete open-world game.
