@@ -122,6 +122,12 @@ class GameView(context: Context) : GLSurfaceView(context) {
     }
 }
 
+internal data class HudSnapshot(
+    val playerHealth: Float, val ammo: Int, val magazineSize: Int,
+    val reloading: Boolean, val enemiesRemaining: Int, val enemiesDefeated: Int,
+    val inVehicle: Boolean, val vehicleSpeed: Float, val vehicleHealth: Float
+)
+
 private class CityRenderer : GLSurfaceView.Renderer {
     @Volatile private var moveX = 0f
     @Volatile private var moveZ = 0f
@@ -142,6 +148,10 @@ private class CityRenderer : GLSurfaceView.Renderer {
     private val model = FloatArray(16)
     private val mvp = FloatArray(16)
     private var lastFrameNanos = 0L
+    @Volatile private var hud = HudSnapshot(GameConfig.PLAYER_HEALTH,
+        GameConfig.WEAPON_MAGAZINE_SIZE, GameConfig.WEAPON_MAGAZINE_SIZE,
+        false, 4, 0, false, 0f, 100f)
+    fun hudSnapshot(): HudSnapshot = hud
     private lateinit var vertices: FloatBuffer
 
     private val cube = floatArrayOf(
@@ -158,6 +168,8 @@ private class CityRenderer : GLSurfaceView.Renderer {
         -0.5f,-0.5f,-0.5f,  0.5f,-0.5f,-0.5f,  0.5f,-0.5f, 0.5f,
         -0.5f,-0.5f,-0.5f,  0.5f,-0.5f, 0.5f, -0.5f,-0.5f, 0.5f
     )
+
+    fun hudSnapshot(): HudSnapshot = scene.hudSnapshot()
 
     fun setMovement(x: Float, z: Float) {
         moveX = x
@@ -273,6 +285,9 @@ private class CityRenderer : GLSurfaceView.Renderer {
             }
         }
         if (!vehicle.isOccupied) enemies.update(player.x, player.z, deltaSeconds)
+        hud = HudSnapshot(enemies.playerHealth, weapon.ammo, GameConfig.WEAPON_MAGAZINE_SIZE,
+            weapon.isReloading, enemies.enemies.count { !it.isDefeated }, enemies.defeatedCount,
+            vehicle.isOccupied, vehicle.speed, vehicle.health)
         val focusX = if (vehicle.isOccupied) vehicle.x else player.x
         val focusZ = if (vehicle.isOccupied) vehicle.z else player.z
         val yaw = if (vehicle.isOccupied) Math.toRadians(vehicle.yawDegrees.toDouble()) else 0.0
