@@ -37,6 +37,12 @@ internal class HudOverlay(context: Context, private val gameView: GameView) : Vi
  text.textSize=12f*d; val sw=text.measureText(status)+22f*d
  rect.set((width-sw)/2f,height-42f*d,(width+sw)/2f,height-12f*d); canvas.drawRoundRect(rect,8f*d,8f*d,panel)
  canvas.drawText(status,(width-text.measureText(status))/2f,height-22f*d,text)
+ val worldStatus = "TRAFFIC ${s.trafficCount}  |  PEOPLE ${s.pedestrianCount}"
+ muted.textSize = 10f*d
+ val worldWidth = muted.measureText(worldStatus) + 20f*d
+ rect.set((width-worldWidth)/2f, height-66f*d, (width+worldWidth)/2f, height-45f*d)
+ canvas.drawRoundRect(rect, 7f*d, 7f*d, panel)
+ canvas.drawText(worldStatus, (width-muted.measureText(worldStatus))/2f, height-51f*d, muted)
  val missionTop = height - 112f*d
  rect.set(14f*d, missionTop, 14f*d + 280f*d, missionTop + 58f*d)
  canvas.drawRoundRect(rect, 9f*d, 9f*d, panel)
