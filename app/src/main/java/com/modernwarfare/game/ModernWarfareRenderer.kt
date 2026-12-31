@@ -282,7 +282,7 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
         ))
     }
     fun missionSnapshot(): MissionSnapshot = mission.snapshot()
-    fun progressionSnapshot(): ProgressionSnapshot = progression.snapshot()
+    internal fun progressionSnapshot(): ProgressionSnapshot = progression.snapshot()
     fun radioSnapshot(): RadioSnapshot = radio.snapshot()
     fun reportRadioWarning(text: String) { radio.reportWarning(text) }
     fun reportRadioCritical(text: String) { radio.reportCritical(text) }
