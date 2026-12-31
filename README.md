@@ -34,6 +34,9 @@ The project uses native Android/Kotlin with OpenGL ES 2.0 as a lightweight rende
 - [x] Depth testing, face culling, directional diffuse lighting, and distance fog
 - [x] First connected city-district layout: continuous ground, main avenue, cross streets, sidewalks, building footprint plan and basic layout validation
 
+## Stage 19 status
+Added a shared lightweight collision world for the current district. Player movement now uses swept substeps with axis sliding against expanded building footprints and district bounds; restored save positions are revalidated. Third-person camera boom is shortened before it crosses a building footprint. Enemy movement uses the same actor collision resolver and an A* grid waypoint fallback when direct movement is blocked. Player hitscan now checks height-aware 3D building proxy boxes, and enemy visibility uses footprint line tests. These are blockout-level collision proxies based on rectangular building footprints, not final mesh-accurate physics. Doors, debris, props and vertical geometry do not yet have complete colliders; camera collision is a 2D footprint approximation; A* is a simple grid and is not a production navmesh. No successful build, gameplay test or device test is claimed.
+
 ## Stage 18 status
 Added a bounded glTF 2.0 binary (.glb) reader for embedded single-buffer files. It validates the GLB header/chunks, mesh primitive structure, accessor ranges and index bounds, then extracts CPU-side triangle positions, normals, UV0, indices, and metallic/roughness base-color factors. The loader currently supports static triangle meshes with FLOAT vertex attributes and unsigned scalar indices. It does not yet upload meshes to GLES, decode image textures, apply node transforms, render PBR lighting, or support JOINTS/WEIGHTS skinning and animation. No production GLB art files are included, so the visible cube blockouts remain temporary. This is an asset-ingestion foundation, not a visual upgrade or completed realistic model pipeline. No successful build or device test is claimed.
 
@@ -83,7 +86,7 @@ GitHub Actions runs Android debug compilation on pushes to `project-war` and can
 - [x] Proximity world interaction foundation: pickups, supply counters, cover toggle and door state
 - [x] Initial Persian gameplay HUD: health, supplies, cover state, contextual prompt and interaction button
 - [ ] Detailed textured modular city art and terrain materials
-- [ ] Collision, navigation and camera obstruction handling
+- [x] Initial building-footprint collision, third-person camera obstruction and grid A* enemy waypoints (proxy geometry only)\n- [ ] Full physics, mesh-accurate collision, door/prop/debris colliders and production navigation
 - [x] Initial touch camera input and switchable first-/third-person controls
 - [x] Initial player movement and building-footprint collision checks
 - [x] Humanoid skeleton/rig data model and initial locomotion/aim pose evaluator (no visible model yet)
