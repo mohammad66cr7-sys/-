@@ -40,6 +40,9 @@ The current district is a structural prototype made from simple geometry to esta
 ## Stage 6 status
 The combat layer now consumes a valid weapon shot, resolves the nearest living target using temporary collision spheres, applies armor-adjusted damage, and supports optional ray occluders. This is a deterministic gameplay foundation only: it is not yet wired to touch controls, the camera, rendered projectiles, authored world collision, enemy AI, hit reactions, or sound. Those integrations remain future work.
 
+## Stage 12 status
+A Persian HUD overlay now displays player health with a bar, reserve ammunition, equipment charges, cover state, contextual nearby-object prompts and interaction feedback. The on-screen interaction button invokes the world interaction system, while a lightweight refresh loop updates proximity prompts and supplies. The overlay is a native Android Canvas view layered over the OpenGL surface. It is an initial functional HUD, not a final visual design; weapon magazine synchronization, mission objective display, minimap, reticle, accessibility scaling and device layout testing remain future work.
+
 ## Stage 11 status
 A proximity-based interaction layer defines ammunition, medical and equipment caches, a cover position, and a door. It exposes nearest-object detection, one-shot pickups, health/ammo/equipment counters, cover toggling, and door state changes through renderer APIs. Simple colored geometry marks these objects in the current prototype district. This is not yet a finished interaction HUD or production art: the player-facing interaction button, inventory UI, weapon-ammo synchronization, cover movement/aim behavior, door collision/navigation updates, persistence and authored assets remain outstanding.
 
@@ -63,6 +66,7 @@ GitHub Actions runs Android debug compilation on pushes to `project-war` and can
 - [x] Rendering architecture and 3D camera foundation
 - [x] Connected city-district ground, road and footprint layout
 - [x] Proximity world interaction foundation: pickups, supply counters, cover toggle and door state
+- [x] Initial Persian gameplay HUD: health, supplies, cover state, contextual prompt and interaction button
 - [ ] Detailed textured modular city art and terrain materials
 - [ ] Collision, navigation and camera obstruction handling
 - [x] Initial touch camera input and switchable first-/third-person controls
