@@ -40,6 +40,9 @@ The current district is a structural prototype made from simple geometry to esta
 ## Stage 6 status
 The combat layer now consumes a valid weapon shot, resolves the nearest living target using temporary collision spheres, applies armor-adjusted damage, and supports optional ray occluders. This is a deterministic gameplay foundation only: it is not yet wired to touch controls, the camera, rendered projectiles, authored world collision, enemy AI, hit reactions, or sound. Those integrations remain future work.
 
+## Stage 7 status
+Enemy AI now emits deterministic decisions for patrol routes, hearing/noise investigation, visible-player engagement, cover selection, low-health retreat, and fire/reload requests. A navigation interface gates destinations, but no navmesh or movement solver is implemented yet. AI is not yet connected to rendered characters, perception raycasts, weapons, animation, or mission encounters.
+
 ## Build
 GitHub Actions runs Android debug compilation on pushes to `project-war` and can be started manually. The generated APK is published as a workflow artifact.
 
@@ -56,7 +59,8 @@ GitHub Actions runs Android debug compilation on pushes to `project-war` and can
 - [x] Weapon definitions, ammo/reload state machine and recoil state foundation (not yet connected to gameplay/rendering)
 - [x] Hitscan combat foundation: weapon-triggered shots, nearest-target sphere hits, armor-adjusted damage, health and optional ray occlusion
 - [ ] Connect combat to player input, camera aiming, authored collision meshes, weapon models, animation and audio
-- [ ] Enemy AI and encounter design
+- [x] Enemy AI decision foundation: patrol, investigate, engage, seek/use cover, retreat and reload/fire requests
+- [ ] Connect enemy decisions to navmesh movement, player perception, weapon/combat, animation and encounter scripting
 - [ ] Selective environment destruction
 - [ ] Campaign missions, dialogue, and Persian localization
 - [ ] Progression, equipment, and save system
