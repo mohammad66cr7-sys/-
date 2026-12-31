@@ -23,6 +23,7 @@ internal class GameHudView(
     private var reserveAmmo = 60
     private var magazineAmmo = 30
     private var weaponAction = WeaponAction.READY
+    private var enemiesAlive = 2
     private var equipment = 1
     private var prompt = "در حال جست‌وجوی محیط..."
     private var message = "برای تغییر دید، روی صفحه ضربه بزن"
@@ -35,11 +36,12 @@ internal class GameHudView(
     private var radioPriority = RadioPriority.INFO
     private var radioVisible = false
 
-    fun update(supplies: PlayerSupplies, nearby: WorldObject?, resultMessage: String? = null, inCover: Boolean = cover, mission: MissionSnapshot? = null, radio: RadioSnapshot? = null, weapon: WeaponSnapshot? = null) {
+    fun update(supplies: PlayerSupplies, nearby: WorldObject?, resultMessage: String? = null, inCover: Boolean = cover, mission: MissionSnapshot? = null, radio: RadioSnapshot? = null, weapon: WeaponSnapshot? = null, enemyCount: Int = enemiesAlive) {
         health = supplies.health.coerceIn(0, 100)
         reserveAmmo = supplies.reserveAmmo.coerceAtLeast(0)
         equipment = supplies.equipmentCharges.coerceAtLeast(0)
         cover = inCover
+        enemiesAlive = enemyCount.coerceAtLeast(0)
         prompt = when (nearby?.type) {
             WorldObjectType.AMMO_CACHE -> "تعامل: دریافت مهمات"
             WorldObjectType.MEDKIT -> "تعامل: جعبه کمک‌های اولیه"
@@ -85,7 +87,7 @@ internal class GameHudView(
         bar.right = bar.left + bar.width() * health / 100f
         canvas.drawRoundRect(bar, 4f * s, 4f * s, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (health < 30) 0xFFE34B43.toInt() else 0xFF65B86A.toInt() })
         canvas.drawText("خشاب: $magazineAmmo     ذخیره: $reserveAmmo     تجهیزات: $equipment", left + 12f * s, top + 60f * s, small)
-        canvas.drawText(if (cover) "وضعیت: در پوشش" else "وضعیت: آزاد", left + 12f * s, top + 76f * s, small)
+        canvas.drawText((if (cover) "وضعیت: در پوشش" else "وضعیت: آزاد") + "     دشمنان: $enemiesAlive", left + 12f * s, top + 76f * s, small)
         val missionY = top + 98f * s
         canvas.drawRoundRect(left, missionY, left + width, missionY + 55f * s, 10f * s, 10f * s, panel)
         canvas.drawText(missionTitle, left + 12f * s, missionY + 21f * s, text)
