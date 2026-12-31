@@ -40,8 +40,9 @@ internal class PlayerController {
     }
 
     fun restore(x: Float, z: Float, yaw: Float, pitch: Float, mode: String) {
-        this.x = x.coerceIn(-48f, 48f)
-        this.z = z.coerceIn(-48f, 48f)
+        val restored = CollisionWorld.moveActor(x, z, 0f, 0f, 0.38f)
+        this.x = restored.x
+        this.z = restored.z
         this.yaw = yaw
         this.pitch = pitch.coerceIn(-72f, 58f)
         cameraMode = if (mode == "FIRST_PERSON") CameraMode.FIRST_PERSON else CameraMode.THIRD_PERSON
@@ -82,9 +83,10 @@ internal class PlayerController {
             camera.targetY = camera.eyeY + aimY * 8f
             camera.targetZ = z + aimZ * 8f
         } else {
-            camera.eyeX = x - aimX * 4.2f
+            val safeCamera = CollisionWorld.safeCameraPosition(x, z, x - aimX * 4.2f, z - aimZ * 4.2f)
+            camera.eyeX = safeCamera.x
             camera.eyeY = 2.65f - aimY * 1.1f
-            camera.eyeZ = z - aimZ * 4.2f
+            camera.eyeZ = safeCamera.z
             camera.targetX = x + aimX * 5f
             camera.targetY = 1.25f + aimY * 5f
             camera.targetZ = z + aimZ * 5f
@@ -92,19 +94,8 @@ internal class PlayerController {
     }
 
     private fun moveWithBuildingCollision(dx: Float, dz: Float) {
-        val radius = 0.38f
-        val nextX = (x + dx).coerceIn(-48f, 48f)
-        val nextZ = (z + dz).coerceIn(-48f, 48f)
-        if (isClear(nextX, z, radius)) x = nextX
-        if (isClear(x, nextZ, radius)) z = nextZ
-    }
-
-    private fun isClear(px: Float, pz: Float, radius: Float): Boolean {
-        return CityLayout.buildings.none { building ->
-            val halfW = building.width * 0.5f + radius
-            val halfD = building.depth * 0.5f + radius
-            px > building.x - halfW && px < building.x + halfW &&
-                pz > building.z - halfD && pz < building.z + halfD
-        }
+        val resolved = CollisionWorld.moveActor(x, z, dx, dz, 0.38f)
+        x = resolved.x
+        z = resolved.z
     }
 }
