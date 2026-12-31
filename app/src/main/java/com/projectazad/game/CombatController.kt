@@ -30,6 +30,16 @@ internal class CombatController {
     var defeatedCount = 0
         private set
 
+    fun saveToken(): String = targets.joinToString(",") { it.health.toString() } + ":" + totalHits
+
+    fun restoreToken(token: String) {
+        val parts = token.split(':')
+        val healthValues = parts.getOrNull(0)?.split(',') ?: emptyList()
+        for (i in targets.indices) targets[i].health = (healthValues.getOrNull(i)?.toFloatOrNull() ?: GameConfig.COMBAT_TARGET_HEALTH).coerceIn(0f, GameConfig.COMBAT_TARGET_HEALTH)
+        totalHits = parts.getOrNull(1)?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+        defeatedCount = targets.count { it.isDefeated }
+    }
+
     fun fire(originX: Float, originZ: Float, yawDegrees: Float, range: Float) {
         val yaw = Math.toRadians(yawDegrees.toDouble())
         val directionX = sin(yaw).toFloat()
