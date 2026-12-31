@@ -181,6 +181,8 @@ private class CityRenderer : GLSurfaceView.Renderer {
     private var textureHandle = 0
     private var lightDirectionHandle = 0
     private var ambientStrengthHandle = 0
+    private var lampPositionsHandle = 0
+    private var nightFactorHandle = 0
     private var worldTimeSeconds = 0f
     private var materialAtlas = 0
     private val projection = FloatArray(16)
@@ -265,8 +267,11 @@ private class CityRenderer : GLSurfaceView.Renderer {
             attribute vec3 aNormal;
             varying vec2 vUv;
             varying vec3 vNormal;
+            varying vec3 vWorldPosition;
             void main() {
                 vUv = aUv;
+                vec4 worldPosition = uModel * vec4(aPosition, 1.0);
+                vWorldPosition = worldPosition.xyz;
                 vNormal = normalize(mat3(uModel) * aNormal);
                 gl_Position = uMvp * vec4(aPosition, 1.0);
             }
@@ -278,14 +283,25 @@ private class CityRenderer : GLSurfaceView.Renderer {
             uniform vec4 uAtlasRect;
             uniform vec3 uLightDirection;
             uniform float uAmbientStrength;
+            uniform vec3 uLampPositions[4];
+            uniform float uNightFactor;
             varying vec2 vUv;
             varying vec3 vNormal;
+            varying vec3 vWorldPosition;
             void main() {
                 vec2 uv = uAtlasRect.xy + vUv * uAtlasRect.zw;
                 vec4 texel = texture2D(uAtlas, uv);
                 float diffuse = max(dot(normalize(vNormal), normalize(-uLightDirection)), 0.0);
                 float light = uAmbientStrength + diffuse * 0.72;
-                gl_FragColor = vec4(texel.rgb * uColor.rgb * light, uColor.a);
+                float lampLight = 0.0;
+                for (int i = 0; i < 4; i++) {
+                    float distanceToLamp = distance(vWorldPosition, uLampPositions[i]);
+                    float attenuation = max(0.0, 1.0 - distanceToLamp / 11.0);
+                    lampLight += attenuation * attenuation * 0.82;
+                }
+                vec3 litColor = texel.rgb * uColor.rgb * light;
+                litColor += vec3(1.0, 0.58, 0.25) * lampLight * uNightFactor * 0.48;
+                gl_FragColor = vec4(litColor, uColor.a);
             }
         """.trimIndent()
 
@@ -316,6 +332,8 @@ private class CityRenderer : GLSurfaceView.Renderer {
         modelHandle = GLES20.glGetUniformLocation(program, "uModel")
         lightDirectionHandle = GLES20.glGetUniformLocation(program, "uLightDirection")
         ambientStrengthHandle = GLES20.glGetUniformLocation(program, "uAmbientStrength")
+        lampPositionsHandle = GLES20.glGetUniformLocation(program, "uLampPositions")
+        nightFactorHandle = GLES20.glGetUniformLocation(program, "uNightFactor")
         atlasRectHandle = GLES20.glGetUniformLocation(program, "uAtlasRect")
         textureHandle = GLES20.glGetUniformLocation(program, "uAtlas")
 
@@ -603,6 +621,7 @@ private class CityRenderer : GLSurfaceView.Renderer {
 
         // Stream a deterministic 5x5 neighborhood around the player.
         drawCityAroundPlayer()
+        drawContactShadows()
 
         // Keep the pedestrian visible on foot; render the drivable vehicle when occupied.
         drawCombatTargets()
@@ -642,6 +661,18 @@ private class CityRenderer : GLSurfaceView.Renderer {
         val lightZ = -0.32f
         GLES20.glUniform3f(lightDirectionHandle, lightX, lightY, lightZ)
         GLES20.glUniform1f(ambientStrengthHandle, 0.13f + daylight * 0.30f)
+        val block = GameConfig.CITY_BLOCK_SIZE
+        val centerX = floor(focusPositionX() / block).toInt() * block
+        val centerZ = floor(focusPositionZ() / block).toInt() * block
+        val offset = GameConfig.CITY_ROAD_WIDTH * 0.5f + 1.25f
+        val lamps = floatArrayOf(
+            centerX - offset, 2.88f, centerZ - offset,
+            centerX + offset, 2.88f, centerZ - offset,
+            centerX - offset, 2.88f, centerZ + offset,
+            centerX + offset, 2.88f, centerZ + offset
+        )
+        GLES20.glUniform3fv(lampPositionsHandle, 4, lamps, 0)
+        GLES20.glUniform1f(nightFactorHandle, (1f - daylight).coerceIn(0f, 1f))
     }
 
     private companion object {
@@ -776,6 +807,15 @@ private class CityRenderer : GLSurfaceView.Renderer {
         drawVehicleRoundedPart(x, 0.58f, z, 2.05f, 0.72f, 3.65f, yaw, 0.72f, 0.12f, 0.08f)
         drawVehicleRoundedPart(x, 1.12f, z - 0.12f, 1.72f, 0.72f, 1.75f, yaw, 0.18f, 0.30f, 0.42f)
         drawVehiclePart(x, 1.52f, z - 0.12f, 1.45f, 0.08f, 1.48f, yaw, 0.12f, 0.18f, 0.23f)
+        // Front grille, bumpers, mirrors and window pillars.
+        drawVehiclePart(x, 0.48f, z - 1.88f, 0.92f, 0.20f, 0.10f, yaw, 0.12f, 0.13f, 0.14f)
+        drawVehiclePart(x, 0.42f, z + 1.88f, 1.35f, 0.18f, 0.10f, yaw, 0.16f, 0.17f, 0.18f)
+        for (side in floatArrayOf(-1f, 1f)) {
+            drawVehiclePart(x + side * 0.96f, 1.22f, z - 0.55f, 0.20f, 0.16f, 0.38f,
+                yaw, 0.10f, 0.14f, 0.17f)
+            drawVehiclePart(x + side * 0.88f, 1.34f, z + 0.72f, 0.09f, 0.48f, 0.10f,
+                yaw, 0.12f, 0.15f, 0.18f)
+        }
         for (side in floatArrayOf(-1f, 1f)) {
             drawVehicleRoundedPart(x + side * 1.0f, 0.38f, z - 1.15f, 0.32f, 0.62f, 0.72f,
                 yaw, 0.045f, 0.05f, 0.06f)
@@ -900,6 +940,14 @@ private class CityRenderer : GLSurfaceView.Renderer {
         }
     }
 
+    /** Soft contact shadow discs beneath the active player or vehicle. */
+    private fun drawContactShadows() {
+        val px = if (vehicle.isOccupied) vehicle.x else player.x
+        val pz = if (vehicle.isOccupied) vehicle.z else player.z
+        drawSphere(px, -0.43f, pz, if (vehicle.isOccupied) 1.55f else 0.58f,
+            0.025f, if (vehicle.isOccupied) 2.65f else 0.78f, 0.055f, 0.060f, 0.065f, 0)
+    }
+
     /** Low-poly sidewalk fixture with a metal post and warm lamp housing. */
     private fun drawStreetLamp(x: Float, z: Float) {
         drawCube(x, 1.65f, z, 0.16f, 3.3f, 0.16f, 0.20f, 0.22f, 0.23f, 5)
@@ -929,6 +977,11 @@ private class CityRenderer : GLSurfaceView.Renderer {
             palette[0], palette[1], palette[2], 2)
         drawCube(x, height + 0.02f, z, width + 0.25f, 0.18f, depth + 0.25f,
             0.28f, 0.30f, 0.31f)
+        // Vertical corner stonework adds depth to the building silhouette.
+        for (side in floatArrayOf(-1f, 1f)) {
+            drawCube(x + side * (width * 0.5f - 0.12f), height * 0.5f - 0.12f, z,
+                0.20f, height - 0.25f, depth + 0.10f, 0.72f, 0.68f, 0.59f, 1)
+        }
 
         // Simple repeated windows on the facade facing the nearest cross street.
         val frontZ = if (z < 0f) z + depth * 0.5f + 0.045f else z - depth * 0.5f - 0.045f
