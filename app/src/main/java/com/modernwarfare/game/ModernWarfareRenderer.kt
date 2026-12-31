@@ -8,6 +8,9 @@ import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
+
+private data class EnemyRuntime(val ai: EnemyAiController, val target: CombatTarget, var attackCooldown: Float = 0f)
 
 /**
  * Stage 3: connected city-district layout with ground, road corridors,
@@ -31,6 +34,7 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
     private val weapon = WeaponController(WeaponCatalog.patrolRifle, initialReserveAmmo = 60)
     private val combat = CombatController(weapon)
     private val combatTargets = mutableListOf<CombatTarget>()
+    private val enemies = mutableListOf<EnemyRuntime>()
     private var lastCombatMessage = "آماده شلیک"
     private var lastFrameNanos = 0L
     private val model = FloatArray(16)
@@ -46,6 +50,7 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
         GLES20.glDisable(GLES20.GL_BLEND)
         shader = WorldShader()
         cube = CubeMesh()
+        if (enemies.isEmpty()) spawnInitialEnemies()
         check(CityLayout.validate()) { "City layout has invalid footprints or road clearance" }
         if (!saveLoaded) {
             saveStore.load()?.let { saved ->
@@ -71,6 +76,7 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
         lastFrameNanos = now
         player.update(dt, camera)
         weapon.update(dt.coerceIn(0f, 0.1f))
+        updateEnemies(dt)
         mission.updatePlayerPosition(player.x, player.z)
         radio.observeMission(mission.snapshot())
         radio.update(dt)
@@ -87,6 +93,7 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
         }
         camera.update()
         drawDistrict()
+        drawEnemies()
     }
 
     fun setMovement(x: Float, y: Float) { player.setMove(x, y) }
@@ -135,6 +142,91 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
         }
         return event
     }
+    fun enemyCount(): Int = enemies.count { it.ai.state != EnemyState.DEAD }
+    fun enemyStates(): List<EnemyState> = enemies.map { it.ai.state }
+
+    private fun spawnInitialEnemies() {
+        val spawnData = listOf(
+            Triple("enemy_alpha", CombatVec3(-0.5f, 0f, -13f), listOf(
+                CombatVec3(-0.5f, 0f, -13f), CombatVec3(-2.5f, 0f, -13f), CombatVec3(1.5f, 0f, -13f)
+            )),
+            Triple("enemy_bravo", CombatVec3(2.2f, 0f, -23f), listOf(
+                CombatVec3(2.2f, 0f, -23f), CombatVec3(3.8f, 0f, -21f), CombatVec3(0.5f, 0f, -24f)
+            ))
+        )
+        spawnData.forEach { (id, position, patrol) ->
+            val navigation = EnemyNavigation { _, destination ->
+                destination.x in -48f..48f && destination.z in -48f..48f
+            }
+            val ai = EnemyAiController(id, patrol, emptyList(), navigation)
+            val target = CombatTarget(id, position + CombatVec3(0f, 0.9f, 0f), 0.48f, 100f, armor = 8f)
+            enemies += EnemyRuntime(ai, target)
+            combatTargets += target
+        }
+    }
+
+    private fun updateEnemies(deltaSeconds: Float) {
+        val dt = deltaSeconds.coerceIn(0f, 0.1f)
+        val playerPosition = CombatVec3(player.x, 0f, player.z)
+        enemies.forEach { enemy ->
+            if (enemy.ai.state == EnemyState.DEAD) return@forEach
+            enemy.attackCooldown = (enemy.attackCooldown - dt).coerceAtLeast(0f)
+            val distance = (playerPosition - enemy.ai.position).length()
+            val visible = distance <= 32f && hasLineOfSight(enemy.ai.position, playerPosition)
+            val decision = enemy.ai.update(
+                EnemyAiInput(
+                    deltaSeconds = dt,
+                    playerPosition = playerPosition,
+                    playerVisible = visible,
+                    playerMadeNoise = player.movementAmount > 0.22f,
+                    healthRatio = enemy.target.health / enemy.target.maxHealth,
+                    hasAmmo = true
+                )
+            )
+            decision.movementTarget?.let { enemy.ai.advanceToward(it, dt) }
+            enemy.target.moveTo(enemy.ai.position + CombatVec3(0f, 0.9f, 0f))
+            if (decision.shouldFire && enemy.attackCooldown <= 0f) {
+                val applied = interactions.damagePlayer(7)
+                enemy.attackCooldown = 1.15f
+                if (applied > 0) {
+                    lastCombatMessage = "دشمن به سمت شما شلیک کرد!"
+                    radio.reportWarning("زیر آتش دشمن هستی؛ از پوشش استفاده کن")
+                }
+            }
+        }
+        if (interactions.supplies().health <= 0) {
+            mission.fail("بازیکن در درگیری از پا درآمد")
+        }
+    }
+
+    private fun hasLineOfSight(from: CombatVec3, to: CombatVec3): Boolean {
+        for (step in 1..24) {
+            val t = step / 25f
+            val x = from.x + (to.x - from.x) * t
+            val z = from.z + (to.z - from.z) * t
+            if (CityLayout.buildings.any { building ->
+                    x > building.x - building.width * 0.5f && x < building.x + building.width * 0.5f &&
+                    z > building.z - building.depth * 0.5f && z < building.z + building.depth * 0.5f
+                }) return false
+        }
+        return true
+    }
+
+    private fun drawEnemies() {
+        enemies.filter { it.ai.state != EnemyState.DEAD }.forEach { enemy ->
+            val p = enemy.ai.position
+            // Temporary readable humanoid blockout; replace with authored skinned GLB assets.
+            val uniform = floatArrayOf(0.20f, 0.24f, 0.22f, 1f)
+            val gear = floatArrayOf(0.12f, 0.14f, 0.13f, 1f)
+            box(p.x, p.y + 1.15f, p.z, 0.58f, 0.78f, 0.30f, uniform)
+            box(p.x, p.y + 1.72f, p.z, 0.30f, 0.34f, 0.30f, floatArrayOf(0.48f, 0.37f, 0.29f, 1f))
+            box(p.x - 0.39f, p.y + 1.17f, p.z, 0.20f, 0.68f, 0.22f, uniform)
+            box(p.x + 0.39f, p.y + 1.17f, p.z, 0.20f, 0.68f, 0.22f, uniform)
+            box(p.x - 0.17f, p.y + 0.48f, p.z, 0.23f, 0.72f, 0.25f, gear)
+            box(p.x + 0.17f, p.y + 0.48f, p.z, 0.23f, 0.72f, 0.25f, gear)
+        }
+    }
+
     fun registerCombatTarget(target: CombatTarget) {
         combatTargets.removeAll { it.id == target.id }
         combatTargets.add(target)
