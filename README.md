@@ -310,3 +310,12 @@ This is the foundation prototype, not yet a complete open-world game.
 - Vehicle-versus-pedestrian checks now measure distance to the nearest point on the oriented vehicle footprint, reducing false collisions around empty corner space while retaining a safety margin.
 - Kept the existing building footprint samples, impact rollback, vehicle condition damage, traffic movement, and all prior gameplay systems.
 - This is still simplified arcade collision, not a suspension/tire simulation or a full rigid-body physics solver. No intermediate tests were run and no APK was built; final validation and packaging remain reserved for the end of the project.
+
+
+## Stage 36 — animated wheel detail
+
+- Added four metallic radial spokes to each visible side of the player vehicle's wheels.
+- Wheel spoke rotation is driven by the vehicle's signed speed, so the detail spins with forward and reverse movement and stops as the car slows.
+- Kept the wheel/tire geometry, vehicle transform, steering, collision, damage, and all earlier gameplay systems intact.
+- This is a procedural visual detail, not a physically simulated wheel assembly; suspension, tire deformation, and high-resolution authored rims remain future work.
+- No intermediate tests were run and no APK was built. Final validation and packaging remain reserved for the end of the project.
