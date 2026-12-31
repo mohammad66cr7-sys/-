@@ -31,6 +31,8 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
     private val interactions = WorldInteractionSystem()
     private val mission = MissionController()
     private val radio = RadioController()
+    private var progression = CampaignProgression()
+    private var missionRewardObserved = false
     private val weapon = WeaponController(WeaponCatalog.patrolRifle, initialReserveAmmo = 60)
     private val combat = CombatController(weapon)
     private val combatTargets = mutableListOf<CombatTarget>()
@@ -59,6 +61,8 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
                     saved.inCover, saved.objectStates)
                 mission.restore(saved.missionIndex, saved.missionStatus)
                 weapon.restoreAmmo(saved.weaponMagazine, saved.weaponReserve)
+                progression = CampaignProgression(saved.experience, saved.completedMissionIds)
+                missionRewardObserved = "dawn_01" in saved.completedMissionIds
             }
             saveLoaded = true
         }
@@ -78,7 +82,14 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
         weapon.update(dt.coerceIn(0f, 0.1f))
         updateEnemies(dt)
         mission.updatePlayerPosition(player.x, player.z)
-        radio.observeMission(mission.snapshot())
+        val missionState = mission.snapshot()
+        if (missionState.status == MissionStatus.COMPLETED && !missionRewardObserved) {
+            if (progression.completeMission("dawn_01", 500)) {
+                lastCombatMessage = "ماموریت تکمیل شد؛ ۵۰۰ امتیاز تجربه دریافت کردی"
+            }
+            missionRewardObserved = true
+        }
+        radio.observeMission(missionState)
         radio.update(dt)
         destruction.update(dt)
         animation.update(dt, player.movementAmount)
@@ -266,10 +277,12 @@ class ModernWarfareRenderer(context: Context) : GLSurfaceView.Renderer {
             player.x, player.z, player.yaw, player.pitch, player.cameraMode.name,
             supplies.reserveAmmo, supplies.health, supplies.equipmentCharges,
             interactions.isInCover(), interactions.saveState(),
-            mission.saveIndex(), mission.saveStatus(), weaponState.magazineAmmo, weaponState.reserveAmmo
+            mission.saveIndex(), mission.saveStatus(), weaponState.magazineAmmo, weaponState.reserveAmmo,
+            progression.snapshot().experience, progression.completedMissionIds()
         ))
     }
     fun missionSnapshot(): MissionSnapshot = mission.snapshot()
+    fun progressionSnapshot(): ProgressionSnapshot = progression.snapshot()
     fun radioSnapshot(): RadioSnapshot = radio.snapshot()
     fun reportRadioWarning(text: String) { radio.reportWarning(text) }
     fun reportRadioCritical(text: String) { radio.reportCritical(text) }
