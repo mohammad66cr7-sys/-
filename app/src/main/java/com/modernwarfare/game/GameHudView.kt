@@ -35,8 +35,11 @@ internal class GameHudView(
     private var radioLine = ""
     private var radioPriority = RadioPriority.INFO
     private var radioVisible = false
+    private var rank = "سرباز"
+    private var experience = 0
+    private var missionsCompleted = 0
 
-    fun update(supplies: PlayerSupplies, nearby: WorldObject?, resultMessage: String? = null, inCover: Boolean = cover, mission: MissionSnapshot? = null, radio: RadioSnapshot? = null, weapon: WeaponSnapshot? = null, enemyCount: Int = enemiesAlive) {
+    fun update(supplies: PlayerSupplies, nearby: WorldObject?, resultMessage: String? = null, inCover: Boolean = cover, mission: MissionSnapshot? = null, radio: RadioSnapshot? = null, weapon: WeaponSnapshot? = null, enemyCount: Int = enemiesAlive, progression: ProgressionSnapshot? = null) {
         health = supplies.health.coerceIn(0, 100)
         reserveAmmo = supplies.reserveAmmo.coerceAtLeast(0)
         equipment = supplies.equipmentCharges.coerceAtLeast(0)
@@ -61,6 +64,11 @@ internal class GameHudView(
             radioLine = radio.text
             radioPriority = radio.priority
             radioVisible = radio.visible
+        }
+        if (progression != null) {
+            rank = progression.rank
+            experience = progression.experience
+            missionsCompleted = progression.missionsCompleted
         }
         if (mission != null) {
             missionTitle = mission.title
@@ -97,6 +105,8 @@ internal class GameHudView(
             else -> missionObjective
         }
         canvas.drawText(statusText, left + 12f * s, missionY + 42f * s, small)
+
+        canvas.drawText("رتبه: $rank   تجربه: $experience   ماموریت‌های کامل: $missionsCompleted", left + 12f * s, missionY + 68f * s, small)
 
         if (radioVisible && radioLine.isNotBlank()) {
             val radioTop = height - 142f * s
