@@ -303,6 +303,7 @@ private class CityRenderer : GLSurfaceView.Renderer {
 
         GLES20.glDeleteShader(vertexShader)
         GLES20.glDeleteShader(fragmentShader)
+        GLES20.glUseProgram(program)
         mvpHandle = GLES20.glGetUniformLocation(program, "uMvp")
         colorHandle = GLES20.glGetUniformLocation(program, "uColor")
         positionHandle = GLES20.glGetAttribLocation(program, "aPosition")
