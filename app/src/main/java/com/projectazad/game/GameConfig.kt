@@ -20,6 +20,13 @@ internal object GameConfig {
     const val WEAPON_MAGAZINE_SIZE = 12
     const val WEAPON_RELOAD_SECONDS = 1.35f
     const val COMBAT_TARGET_HEALTH = 100f
+    const val PLAYER_HEALTH = 100f
+    const val ENEMY_HEALTH = 100f
+    const val ENEMY_DETECTION_RANGE = 24f
+    const val ENEMY_ATTACK_RANGE = 1.8f
+    const val ENEMY_MOVE_SPEED = 2.25f
+    const val ENEMY_ATTACK_DAMAGE = 8f
+    const val ENEMY_ATTACK_INTERVAL = 1.15f
     const val MOVEMENT_INPUT_THRESHOLD = 0.08f
     const val WALK_CADENCE = 7.5f
     const val RUN_CADENCE = 11.5f
