@@ -191,3 +191,14 @@ This is the foundation prototype, not yet a complete open-world game.
 - Added vertical stone corner detailing to generated building facades.
 - Preserved the dynamic day/night cycle, directional shading, procedural city, and existing gameplay features.
 - This bundle improves atmosphere and silhouette detail but does not yet provide physically accurate global illumination, shadow mapping, or photorealistic authored models.
+
+
+## Combined gameplay-world upgrade — Stages 20–22
+
+- Expanded the player vehicle cabin with a dashboard, front seats, headrests, and steering-wheel details while retaining its existing driving controls.
+- Added a streamed population of eight low-poly traffic cars moving along the procedural road grid; cars recycle around the active play area to keep the population local.
+- Added ten sidewalk pedestrians with individual clothing colors, walking speeds, and simple bobbing animation.
+- Integrated both populations with the active player/vehicle world position and pause state.
+- Added live traffic and pedestrian population counts to the HUD.
+- Existing mission, combat, enemy, minimap, day/night, lighting, camera, and save-position systems remain in place.
+- Traffic and pedestrians currently use lightweight lane/sidewalk movement. They do not yet have full pathfinding, traffic signals, collision avoidance, crossing rules, or complex social behavior.
