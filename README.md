@@ -40,6 +40,9 @@ The current district is a structural prototype made from simple geometry to esta
 ## Stage 6 status
 The combat layer now consumes a valid weapon shot, resolves the nearest living target using temporary collision spheres, applies armor-adjusted damage, and supports optional ray occluders. This is a deterministic gameplay foundation only: it is not yet wired to touch controls, the camera, rendered projectiles, authored world collision, enemy AI, hit reactions, or sound. Those integrations remain future work.
 
+## Stage 9 status
+The existing humanoid skeleton pose evaluator is now driven by player movement through an animation controller that selects idle, walk, and run states and updates procedural joint pose data. An Android SoundPool sound bank now supports optional authored OGG assets for footsteps, rifle fire, reload and dry-fire cues; missing assets are skipped safely. No character mesh is currently rendered or GPU-skinned, and no audio files have been authored or bundled yet, so this milestone adds animation/audio integration infrastructure rather than visible character animation or audible finished effects. Authored animation clips, GLB skinning, weapon/hand animation, event timing, mix/attenuation and device tuning remain outstanding.
+
 ## Stage 8 status
 A touch-driven player controller now provides left-side virtual movement input, right-side camera look, and tap-to-switch first-/third-person views. Movement uses a capsule-like horizontal radius against the current city building footprints and stays within the prototype district bounds. This is an initial control/collision layer only: there is no full physics engine, terrain/prop collision, camera wall-avoidance solver, UI joystick artwork, crouch/jump, or device-tested tuning yet.
 
@@ -59,10 +62,13 @@ GitHub Actions runs Android debug compilation on pushes to `project-war` and can
 - [x] Initial player movement and building-footprint collision checks
 - [x] Humanoid skeleton/rig data model and initial locomotion/aim pose evaluator (no visible model yet)
 - [ ] Authored realistic GLB character models, GPU skinning, materials and production animation clips
+- [x] Player movement-driven procedural humanoid rig pose controller (pose data only; no rendered skinned model)
+- [ ] Authored realistic GLB character models, GPU skinning, materials and production animation clips
 - [ ] Player controller and realistic character animation
 - [x] Weapon definitions, ammo/reload state machine and recoil state foundation (not yet connected to gameplay/rendering)
 - [x] Hitscan combat foundation: weapon-triggered shots, nearest-target sphere hits, armor-adjusted damage, health and optional ray occlusion
 - [ ] Connect combat to player input, camera aiming, authored collision meshes, weapon models, animation and audio
+- [x] Optional Android SoundPool audio bank and asset contract for footsteps, firing, reload and dry-fire (sound files not yet bundled)
 - [x] Enemy AI decision foundation: patrol, investigate, engage, seek/use cover, retreat and reload/fire requests
 - [ ] Connect enemy decisions to navmesh movement, player perception, weapon/combat, animation and encounter scripting
 - [ ] Selective environment destruction
