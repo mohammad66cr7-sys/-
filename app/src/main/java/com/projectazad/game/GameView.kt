@@ -169,6 +169,8 @@ private class CityRenderer : GLSurfaceView.Renderer {
     private val weapon = WeaponController()
     private val combat = CombatController()
     private val enemies = EnemyController()
+    private val traffic = TrafficController()
+    private val pedestrians = PedestrianController()
     private val mission = MissionController()
     private var program = 0
     private var mvpHandle = 0
@@ -569,6 +571,10 @@ private class CityRenderer : GLSurfaceView.Renderer {
                 enemies.hitFrom(player.x, player.z, player.facingYawDegrees, weapon.range)
             }
         }
+        if (!gamePaused) {
+            traffic.update(focusPositionX(), focusPositionZ(), deltaSeconds)
+            pedestrians.update(focusPositionX(), focusPositionZ(), deltaSeconds)
+        }
         if (!gamePaused && !vehicle.isOccupied) enemies.update(player.x, player.z, deltaSeconds)
         val missionStatus = mission.update(
             if (vehicle.isOccupied) vehicle.x else player.x,
@@ -582,7 +588,8 @@ private class CityRenderer : GLSurfaceView.Renderer {
             missionStatus.completed, missionStatus.markerX, missionStatus.markerZ,
             focusPositionX(), focusPositionZ(),
             if (vehicle.isOccupied) vehicle.yawDegrees else player.facingYawDegrees,
-            enemies.enemies.filter { !it.isDefeated }.map { it.x to it.z })
+            enemies.enemies.filter { !it.isDefeated }.map { it.x to it.z },
+            traffic.cars.size, pedestrians.people.size)
         val focusX = if (vehicle.isOccupied) vehicle.x else player.x
         val focusZ = if (vehicle.isOccupied) vehicle.z else player.z
         val yaw = if (vehicle.isOccupied) Math.toRadians(vehicle.yawDegrees.toDouble()) else 0.0
@@ -621,6 +628,8 @@ private class CityRenderer : GLSurfaceView.Renderer {
 
         // Stream a deterministic 5x5 neighborhood around the player.
         drawCityAroundPlayer()
+        drawTraffic()
+        drawPedestrians()
         drawContactShadows()
 
         // Keep the pedestrian visible on foot; render the drivable vehicle when occupied.
@@ -807,6 +816,18 @@ private class CityRenderer : GLSurfaceView.Renderer {
         drawVehicleRoundedPart(x, 0.58f, z, 2.05f, 0.72f, 3.65f, yaw, 0.72f, 0.12f, 0.08f)
         drawVehicleRoundedPart(x, 1.12f, z - 0.12f, 1.72f, 0.72f, 1.75f, yaw, 0.18f, 0.30f, 0.42f)
         drawVehiclePart(x, 1.52f, z - 0.12f, 1.45f, 0.08f, 1.48f, yaw, 0.12f, 0.18f, 0.23f)
+        // Cabin interior: dashboard, front seats, headrests and steering wheel.
+        drawVehiclePart(x, 1.02f, z - 0.78f, 1.48f, 0.12f, 0.28f, yaw, 0.08f, 0.10f, 0.12f)
+        for (side in floatArrayOf(-1f, 1f)) {
+            drawVehicleRoundedPart(x + side * 0.43f, 0.93f, z + 0.22f,
+                0.48f, 0.24f, 0.52f, yaw, 0.09f, 0.10f, 0.12f)
+            drawVehiclePart(x + side * 0.43f, 1.20f, z + 0.48f,
+                0.42f, 0.48f, 0.12f, yaw, 0.08f, 0.09f, 0.11f)
+        }
+        drawVehiclePart(x + 0.53f, 1.18f, z - 0.80f, 0.12f, 0.42f, 0.12f,
+            yaw, 0.07f, 0.08f, 0.09f)
+        drawVehiclePart(x + 0.53f, 1.40f, z - 0.80f, 0.34f, 0.07f, 0.07f,
+            yaw, 0.07f, 0.08f, 0.09f)
         // Front grille, bumpers, mirrors and window pillars.
         drawVehiclePart(x, 0.48f, z - 1.88f, 0.92f, 0.20f, 0.10f, yaw, 0.12f, 0.13f, 0.14f)
         drawVehiclePart(x, 0.42f, z + 1.88f, 1.35f, 0.18f, 0.10f, yaw, 0.16f, 0.17f, 0.18f)
@@ -825,6 +846,46 @@ private class CityRenderer : GLSurfaceView.Renderer {
                 yaw, 0.95f, 0.82f, 0.52f)
             drawVehiclePart(x + side * 0.72f, 0.72f, z + 1.83f, 0.35f, 0.22f, 0.08f,
                 yaw, 0.72f, 0.04f, 0.035f)
+        }
+    }
+
+
+    /** Render nearby procedural traffic with compact low-poly vehicle meshes. */
+    private fun drawTraffic() {
+        for (car in traffic.cars) {
+            val yaw = if (car.alongX) if (car.direction > 0f) 90f else -90f
+                else if (car.direction > 0f) 0f else 180f
+            val x = car.x
+            val z = car.z
+            drawVehicleRoundedPart(x, 0.48f, z, 1.72f, 0.58f, 3.05f, yaw,
+                car.red, car.green, car.blue)
+            drawVehicleRoundedPart(x, 0.91f, z - 0.10f, 1.42f, 0.48f, 1.48f, yaw,
+                0.13f, 0.24f, 0.31f)
+            for (side in floatArrayOf(-1f, 1f)) {
+                drawVehicleRoundedPart(x + side * 0.84f, 0.32f, z - 0.92f,
+                    0.25f, 0.42f, 0.55f, yaw, 0.035f, 0.04f, 0.045f)
+                drawVehicleRoundedPart(x + side * 0.84f, 0.32f, z + 0.92f,
+                    0.25f, 0.42f, 0.55f, yaw, 0.035f, 0.04f, 0.045f)
+            }
+            drawVehiclePart(x, 0.48f, z - 1.55f, 0.70f, 0.12f, 0.07f, yaw,
+                0.95f, 0.86f, 0.62f)
+            drawVehiclePart(x, 0.45f, z + 1.55f, 0.78f, 0.12f, 0.07f, yaw,
+                0.70f, 0.035f, 0.03f)
+        }
+    }
+
+    /** Render pedestrians as animated rounded low-poly characters. */
+    private fun drawPedestrians() {
+        for (person in pedestrians.people) {
+            val bob = kotlin.math.abs(kotlin.math.sin(person.phase)) * 0.045f
+            drawSphere(person.x, 1.02f + bob, person.z, 0.30f, 0.52f, 0.19f,
+                person.red, person.green, person.blue, 4)
+            drawSphere(person.x, 1.48f + bob, person.z, 0.17f, 0.18f, 0.17f,
+                0.76f, 0.57f, 0.43f, 4)
+            drawSphere(person.x - 0.11f, 0.42f, person.z, 0.11f, 0.42f, 0.12f,
+                0.12f, 0.13f, 0.16f, 4)
+            drawSphere(person.x + 0.11f, 0.42f, person.z, 0.11f, 0.42f, 0.12f,
+                0.12f, 0.13f, 0.16f, 4)
         }
     }
 
