@@ -80,6 +80,10 @@ internal class VehicleController {
         speed = -impactSpeed * 0.16f
     }
 
+    fun restore(newX: Float, newZ: Float, yaw: Float, newSpeed: Float, newHealth: Float, occupied: Boolean) {
+        x = newX; z = newZ; yawDegrees = yaw; speed = newSpeed; health = newHealth.coerceIn(0f, 100f); isOccupied = occupied
+    }
+
     fun repair() {
         health = 100f
         speed = 0f
