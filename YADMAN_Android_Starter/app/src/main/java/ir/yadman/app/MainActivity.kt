@@ -64,6 +64,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -582,6 +583,7 @@ private fun QuickTile(
 ) {
     Column(
         modifier = modifier.height(108.dp)
+            .shadow(10.dp, RoundedCornerShape(18.dp))
             .background(
                 androidx.compose.ui.graphics.Brush.linearGradient(
                     listOf(Color(0xFF352817), Color(0xFF1C1812), Color(0xFF111111))
@@ -606,6 +608,7 @@ private fun QuickTile(
 private fun GlassCard(content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth()
+            .shadow(12.dp, RoundedCornerShape(20.dp))
             .background(
                 androidx.compose.ui.graphics.Brush.linearGradient(
                     listOf(Color(0xFF282219).copy(alpha = .94f), Color(0xFF171512).copy(alpha = .97f), Color(0xFF101010).copy(alpha = .99f))
