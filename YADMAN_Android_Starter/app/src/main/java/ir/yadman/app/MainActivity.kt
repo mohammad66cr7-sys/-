@@ -187,7 +187,7 @@ private fun YadmanApp(startAtMemory: Boolean = false) {
                     Modifier.fillMaxSize()
                         .background(
                             androidx.compose.ui.graphics.Brush.verticalGradient(
-                                colors = listOf(Color(0xFF101010), Background, Color(0xFF050505))
+                                colors = listOf(Color(0xFF19140E), Color(0xFF090909), Color(0xFF030303))
                             )
                         )
                         .padding(padding)
@@ -454,7 +454,7 @@ private fun verifyPin(pin: String, prefs: android.content.SharedPreferences): Bo
 private fun Header(page: Page, onSearch: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth()
-            .background(Color(0xFF0C0C0C).copy(alpha = .72f))
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF211A10).copy(alpha = .96f), Color(0xFF0B0B0B).copy(alpha = .94f))))
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -492,13 +492,19 @@ private fun HomeScreen(onAdd: () -> Unit, onOpen: (Page) -> Unit) {
                 modifier = Modifier.fillMaxWidth()
                     .background(
                         androidx.compose.ui.graphics.Brush.linearGradient(
-                            listOf(Color(0xFF302516), Color(0xFF17130D), Color(0xFF171717))
+                            listOf(Color(0xFF44331B), Color(0xFF21190F), Color(0xFF111111))
                         ),
                         RoundedCornerShape(24.dp)
                     )
                     .border(1.dp, Gold.copy(alpha = .38f), RoundedCornerShape(24.dp))
                     .padding(20.dp)
             ) {
+                Icon(
+                    Icons.Rounded.AutoAwesome,
+                    contentDescription = null,
+                    tint = Gold.copy(alpha = .10f),
+                    modifier = Modifier.align(Alignment.TopEnd).size(116.dp)
+                )
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("حافظه دوم تو", color = Gold, fontSize = 13.sp)
                     Text(
@@ -558,7 +564,7 @@ private fun HomeScreen(onAdd: () -> Unit, onOpen: (Page) -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text("فضای شخصی تو", color = Gold, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "یادمان در حال آماده شدن است. در نسخه‌های بعدی می‌توانی اطلاعاتت را ذخیره، دسته‌بندی و جست‌وجو کنی.",
+                        "یادداشت‌ها، وسایل، رویدادها و یادآورهایت را در یک فضای شخصی و آفلاین مدیریت کن.",
                         color = Muted, fontSize = 12.sp, lineHeight = 19.sp
                     )
                 }
@@ -596,10 +602,10 @@ private fun GlassCard(content: @Composable ColumnScope.() -> Unit) {
         modifier = Modifier.fillMaxWidth()
             .background(
                 androidx.compose.ui.graphics.Brush.linearGradient(
-                    listOf(Color(0xFF202020).copy(alpha = .97f), Color(0xFF141414).copy(alpha = .98f))
+                    listOf(Color(0xFF282219).copy(alpha = .94f), Color(0xFF171512).copy(alpha = .97f), Color(0xFF101010).copy(alpha = .99f))
                 ), RoundedCornerShape(20.dp)
             )
-            .border(1.dp, Gold.copy(alpha = .14f), RoundedCornerShape(20.dp))
+            .border(1.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Gold.copy(alpha = .42f), Color.White.copy(alpha = .08f), GoldSoft.copy(alpha = .24f))), RoundedCornerShape(20.dp))
             .padding(17.dp),
         content = content
     )
