@@ -1291,10 +1291,6 @@ class ReminderBootReceiver : BroadcastReceiver() {
     }
 }
 
-private fun normalizePersian(value: String): String = value.lowercase()
-    .replace('ي', 'ی').replace('ك', 'ک').replace("ۀ", "ه")
-    .replace(Regex("[\\u064B-\\u065F\\u0670]"), "")
-
 @Composable
 private fun MemoryScreen(db: YadmanDatabase) {
     val context = LocalContext.current
