@@ -29,7 +29,7 @@ import android.speech.RecognizerIntent
 import android.os.Handler
 import android.os.Looper
 import java.io.File
-import com.ibm.icu.util.PersianCalendar
+import android.icu.util.Calendar as IcuCalendar
 import android.content.BroadcastReceiver
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -1653,8 +1653,8 @@ private fun CalendarScreen(db: YadmanDatabase) {
     var note by remember { mutableStateOf("") }
     var attachReminder by remember { mutableStateOf(true) }
     val selectedDate = remember(selectedAt) {
-        val pc = PersianCalendar().apply { timeInMillis = selectedAt }
-        "${pc.get(PersianCalendar.YEAR)}/${(pc.get(PersianCalendar.MONTH) + 1).toString().padStart(2, '0')}/${pc.get(PersianCalendar.DAY_OF_MONTH).toString().padStart(2, '0')}"
+        val pc = IcuCalendar.getInstance(Locale.forLanguageTag("fa-IR-u-ca-persian")).apply { timeInMillis = selectedAt }
+        "${pc.get(IcuCalendar.YEAR)}/${(pc.get(IcuCalendar.MONTH) + 1).toString().padStart(2, '0')}/${pc.get(IcuCalendar.DAY_OF_MONTH).toString().padStart(2, '0')}"
     }
     val gregorianDate = remember(selectedAt) {
         SimpleDateFormat("yyyy/MM/dd", Locale.US).format(Date(selectedAt))
@@ -1721,8 +1721,8 @@ private fun CalendarScreen(db: YadmanDatabase) {
                             Column(Modifier.weight(1f)) {
                                 Text(event.title, color = Color.White, fontWeight = FontWeight.Bold)
                                 Text(SimpleDateFormat("yyyy/MM/dd - HH:mm", Locale("fa")).format(Date(event.at)), color = Gold, fontSize = 11.sp)
-                                val pc = remember(event.at) { PersianCalendar().apply { timeInMillis = event.at } }
-                                Text("شمسی: ${pc.get(PersianCalendar.YEAR)}/${pc.get(PersianCalendar.MONTH) + 1}/${pc.get(PersianCalendar.DAY_OF_MONTH)}", color = Muted, fontSize = 10.sp)
+                                val pc = remember(event.at) { IcuCalendar.getInstance(Locale.forLanguageTag("fa-IR-u-ca-persian")).apply { timeInMillis = event.at } }
+                                Text("شمسی: ${pc.get(IcuCalendar.YEAR)}/${pc.get(IcuCalendar.MONTH) + 1}/${pc.get(IcuCalendar.DAY_OF_MONTH)}", color = Muted, fontSize = 10.sp)
                                 if (event.note.isNotBlank()) Text(event.note, color = Muted, fontSize = 12.sp)
                                 if (event.reminderId != null) Text("یادآور متصل است", color = GoldSoft, fontSize = 10.sp)
                             }
