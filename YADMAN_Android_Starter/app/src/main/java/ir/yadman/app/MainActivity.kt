@@ -1742,6 +1742,30 @@ private fun RemindersScreen(db: YadmanDatabase) {
         GlassCard {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(value = title, onValueChange = { title = it; saveError = "" }, label = { Text("عنوان یادآوری") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Button(onClick = {
+                    saveError = ""
+                    try {
+                        require(title.isNotBlank()) { "عنوان یادآور را وارد کن." }
+                        require(selectedAt > System.currentTimeMillis()) { "زمان یادآور باید در آینده باشد." }
+                        createReminderChannel(context)
+                        val id = db.saveReminder(title.trim(), note.trim(), selectedAt, daily)
+                        check(id > 0L) { "ذخیره‌سازی در پایگاه داده انجام نشد." }
+                        scheduleReminder(context, StoredReminder(id, title.trim(), note.trim(), selectedAt, daily, true))
+                        refresh()
+                        title = ""; note = ""; daily = false
+                        saveError = "یادآور با موفقیت ذخیره شد."
+                        if (Build.VERSION.SDK_INT >= 33 &&
+                            ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+                            context is ComponentActivity) {
+                            context.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 501)
+                        }
+                    } catch (e: Exception) {
+                        saveError = e.message ?: "ذخیره یادآور ناموفق بود."
+                    }
+                }, enabled = title.isNotBlank() && selectedAt > System.currentTimeMillis(), modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
+                    Icon(Icons.Rounded.AddAlarm, null); Spacer(Modifier.width(6.dp)); Text("ثبت و زمان‌بندی")
+                }
                 OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text("توضیحات (اختیاری)") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                 OutlinedButton(onClick = { showPersianDatePicker = true }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Rounded.CalendarMonth, null, tint = Gold); Spacer(Modifier.width(8.dp))
@@ -1802,30 +1826,7 @@ private fun RemindersScreen(db: YadmanDatabase) {
                     Text("تکرار روزانه", color = Color.White, fontSize = 13.sp)
                 }
                 if (saveError.isNotBlank()) Text(saveError, color = Color(0xFFE18B80), fontSize = 12.sp)
-                Button(onClick = {
-                    saveError = ""
-                    try {
-                        require(title.isNotBlank()) { "عنوان یادآور را وارد کن." }
-                        require(selectedAt > System.currentTimeMillis()) { "زمان یادآور باید در آینده باشد." }
-                        createReminderChannel(context)
-                        val id = db.saveReminder(title.trim(), note.trim(), selectedAt, daily)
-                        check(id > 0L) { "ذخیره‌سازی در پایگاه داده انجام نشد." }
-                        scheduleReminder(context, StoredReminder(id, title.trim(), note.trim(), selectedAt, daily, true))
-                        refresh()
-                        title = ""; note = ""; daily = false
-                        saveError = "یادآور با موفقیت ذخیره شد."
-                        if (Build.VERSION.SDK_INT >= 33 &&
-                            ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
-                            context is ComponentActivity) {
-                            context.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 501)
-                        }
-                    } catch (e: Exception) {
-                        saveError = e.message ?: "ذخیره یادآور ناموفق بود."
-                    }
-                }, enabled = title.isNotBlank() && selectedAt > System.currentTimeMillis(), modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
-                    Icon(Icons.Rounded.AddAlarm, null); Spacer(Modifier.width(6.dp)); Text("ثبت و زمان‌بندی")
-                }
+
             }
         }
         Spacer(Modifier.height(14.dp))
