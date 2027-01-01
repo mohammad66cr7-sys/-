@@ -1868,7 +1868,7 @@ private fun SearchScreen(db: YadmanDatabase, onOpen: (Page) -> Unit) {
     val normalized = normalizePersian(query.trim())
     val hits = remember(query, db) {
         if (normalized.isBlank()) emptyList() else buildList {
-            (db.all() + db.all(includeArchived = true)).forEach { n ->
+            db.all(includeArchived = true).forEach { n ->
                 if (normalizePersian("${n.title} ${n.body} ${n.category} ${n.location}").contains(normalized))
                     add(SearchHit(if (n.archived) "یادداشت بایگانی‌شده" else "یادداشت", n.title,
                         listOf(n.category, n.body).filter { it.isNotBlank() }.joinToString(" • "), Page.Memory, n.id))
