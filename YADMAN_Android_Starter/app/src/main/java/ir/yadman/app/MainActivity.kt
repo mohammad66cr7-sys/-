@@ -142,7 +142,10 @@ private fun YadmanApp(startAtMemory: Boolean = false) {
                 surface = Surface,
                 onPrimary = Color.Black,
                 onBackground = Color(0xFFF4F0E8),
-                onSurface = Color(0xFFF4F0E8)
+                onSurface = Color(0xFFF4F0E8),
+                onSurfaceVariant = Color(0xFFB8AD9A),
+                outline = Color(0xFF80663B),
+                outlineVariant = Color(0xFF493A25)
             ),
             typography = Typography()
         ) {
@@ -1230,7 +1233,7 @@ private fun MemoryScreen(db: YadmanDatabase) {
             }
         }
         Spacer(Modifier.height(14.dp))
-        OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("جست‌وجو در عنوان و متن...") }, leadingIcon = { Icon(Icons.Rounded.Search, null, tint = Gold) }, shape = RoundedCornerShape(14.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Gold, unfocusedBorderColor = Color.DarkGray, focusedTextColor = Color.White, unfocusedTextColor = Color.White))
+        OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("جست‌وجو در عنوان و متن...") }, leadingIcon = { Icon(Icons.Rounded.Search, null, tint = Gold) }, shape = RoundedCornerShape(14.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Gold, unfocusedBorderColor = GoldSoft.copy(alpha = .72f), focusedTextColor = Color.White, unfocusedTextColor = Color.White))
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = !showArchived, onClick = { showArchived = false; notes = db.all(false) }, label = { Text("یادداشت‌ها") })
             FilterChip(selected = showArchived, onClick = { showArchived = true; notes = db.all(true) }, label = { Text("بایگانی") })
@@ -1813,7 +1816,7 @@ private fun SearchScreen(db: YadmanDatabase, onOpen: (Page) -> Unit) {
                 Icon(Icons.Rounded.Close, "پاک کردن", tint = Muted)
             } }, shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Gold,
-                unfocusedBorderColor = Color.DarkGray, focusedTextColor = Color.White,
+                unfocusedBorderColor = GoldSoft.copy(alpha = .72f), focusedTextColor = Color.White,
                 unfocusedTextColor = Color.White, cursorColor = Gold)
         )
         Spacer(Modifier.height(12.dp))
@@ -1877,7 +1880,7 @@ private fun ItemsScreen(db: YadmanDatabase) {
             value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
             placeholder = { Text("جست‌وجوی وسیله یا محل نگهداری...") }, leadingIcon = { Icon(Icons.Rounded.Search, null, tint = Gold) },
             shape = RoundedCornerShape(14.dp), colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Gold, unfocusedBorderColor = Color.DarkGray,
+                focusedBorderColor = Gold, unfocusedBorderColor = GoldSoft.copy(alpha = .72f),
                 focusedTextColor = Color.White, unfocusedTextColor = Color.White
             )
         )
