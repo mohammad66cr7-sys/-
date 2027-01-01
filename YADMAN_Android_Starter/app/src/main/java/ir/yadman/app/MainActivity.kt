@@ -495,6 +495,9 @@ private fun HomeScreen(db: YadmanDatabase, onAdd: () -> Unit, onOpen: (Page) -> 
     }.timeInMillis
     val tomorrowStart = todayStart + 24L * 60L * 60L * 1000L
     val todayEvents = db.allEvents().filter { it.at >= todayStart && it.at < tomorrowStart }
+    val nextEvent = db.allEvents()
+        .filter { it.at >= System.currentTimeMillis() }
+        .minByOrNull { it.at }
     val noteCount = db.all().size
     val itemCount = db.allItems().size
     val activeReminderCount = db.allReminders().count { it.enabled }
@@ -612,6 +615,28 @@ private fun HomeScreen(db: YadmanDatabase, onAdd: () -> Unit, onOpen: (Page) -> 
                         )
                     }
                     Spacer(Modifier.weight(1f))
+                    Text("تقویم", color = Gold, fontSize = 12.sp,
+                        modifier = Modifier.clickable { onOpen(Page.Calendar) })
+                }
+            }
+        }
+        item {
+            GlassCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Event, contentDescription = null, tint = Gold)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("رویداد بعدی", color = Gold, fontWeight = FontWeight.SemiBold)
+                        if (nextEvent == null) {
+                            Text("هنوز رویداد آینده‌ای ثبت نشده است.", color = Muted, fontSize = 12.sp)
+                        } else {
+                            Text(nextEvent.title, color = Color.White, fontWeight = FontWeight.Medium)
+                            Text(
+                                SimpleDateFormat("yyyy/MM/dd  •  HH:mm", Locale("fa")).format(Date(nextEvent.at)),
+                                color = Muted, fontSize = 11.sp
+                            )
+                        }
+                    }
                     Text("تقویم", color = Gold, fontSize = 12.sp,
                         modifier = Modifier.clickable { onOpen(Page.Calendar) })
                 }
