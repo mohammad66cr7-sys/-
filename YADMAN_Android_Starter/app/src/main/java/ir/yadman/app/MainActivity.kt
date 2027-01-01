@@ -1689,6 +1689,23 @@ private fun toPersianDigits(value: String): String = value.map { ch ->
     if (ch in '0'..'9') ('۰'.code + (ch.code - '0'.code)).toChar() else ch
 }.joinToString("")
 
+private fun parsePersianDate(yearText: String, monthText: String, dayText: String, baseTime: Long): Long? {
+    return try {
+        val y = toAsciiDigits(yearText).toInt()
+        val m = toAsciiDigits(monthText).toInt()
+        val d = toAsciiDigits(dayText).toInt()
+        if (m !in 1..12 || d !in 1..31) return null
+        val chosen = IcuCalendar.getInstance(Locale.forLanguageTag("fa-IR-u-ca-persian")).apply {
+            isLenient = false
+            timeInMillis = baseTime
+            set(IcuCalendar.YEAR, y)
+            set(IcuCalendar.MONTH, m - 1)
+            set(IcuCalendar.DAY_OF_MONTH, d)
+        }
+        chosen.timeInMillis.takeIf { it > System.currentTimeMillis() }
+    } catch (_: Exception) { null }
+}
+
 private fun formatPersianDateTime(timestamp: Long): String {
     val cal = IcuCalendar.getInstance(Locale.forLanguageTag("fa-IR-u-ca-persian")).apply { timeInMillis = timestamp }
     return toPersianDigits(String.format(Locale.US, "%04d/%02d/%02d - %02d:%02d",
@@ -1747,31 +1764,20 @@ private fun RemindersScreen(db: YadmanDatabase) {
                         },
                         confirmButton = {
                             TextButton(onClick = {
-                                try {
-                                    val y = toAsciiDigits(yearText).toInt()
-                                    val m = toAsciiDigits(monthText).toInt()
-                                    val d = toAsciiDigits(dayText).toInt()
-                                    require(m in 1..12 && d in 1..31)
-                                    val chosen = IcuCalendar.getInstance(Locale.forLanguageTag("fa-IR-u-ca-persian")).apply {
-                                        isLenient = false
-                                        timeInMillis = selectedAt
-                                        set(IcuCalendar.YEAR, y)
-                                        set(IcuCalendar.MONTH, m - 1)
-                                        set(IcuCalendar.DAY_OF_MONTH, d)
-                                    }
-                                    val newAt = chosen.timeInMillis
-                                    require(newAt > System.currentTimeMillis()) { "تاریخ باید در آینده باشد." }
-                                    val old = Calendar.getInstance().apply { timeInMillis = selectedAt }
-                                    val next = Calendar.getInstance().apply { timeInMillis = newAt }
-                                    next.set(Calendar.HOUR_OF_DAY, old.get(Calendar.HOUR_OF_DAY))
-                                    next.set(Calendar.MINUTE, old.get(Calendar.MINUTE))
-                                    next.set(Calendar.SECOND, 0); next.set(Calendar.MILLISECOND, 0)
-                                    selectedAt = next.timeInMillis
-                                    showPersianDatePicker = false
-                                    saveError = ""
-                                } catch (_: Exception) {
-                                    saveError = "تاریخ شمسی معتبر نیست یا در گذشته است."
-                                }
+                            val newAt = parsePersianDate(yearText, monthText, dayText, selectedAt)
+                            if (newAt == null) {
+                                saveError = "تاریخ شمسی معتبر نیست یا در گذشته است."
+                            } else {
+                                val old = Calendar.getInstance().apply { timeInMillis = selectedAt }
+                                val next = Calendar.getInstance().apply { timeInMillis = newAt }
+                                next.set(Calendar.HOUR_OF_DAY, old.get(Calendar.HOUR_OF_DAY))
+                                next.set(Calendar.MINUTE, old.get(Calendar.MINUTE))
+                                next.set(Calendar.SECOND, 0)
+                                next.set(Calendar.MILLISECOND, 0)
+                                selectedAt = next.timeInMillis
+                                showPersianDatePicker = false
+                                saveError = ""
+                            }
                             }) { Text("تأیید", color = Gold) }
                         },
                         dismissButton = { TextButton(onClick = { showPersianDatePicker = false }) { Text("انصراف") } },
