@@ -155,7 +155,7 @@ private fun YadmanApp(startAtMemory: Boolean = false) {
                 containerColor = Background,
                 bottomBar = {
                     NavigationBar(
-                        containerColor = Color(0xFF111111),
+                        containerColor = Color(0xFF17130D),
                         contentColor = Gold
                     ) {
                         val items = listOf(
@@ -584,10 +584,16 @@ private fun QuickTile(
         modifier = modifier.height(108.dp)
             .background(
                 androidx.compose.ui.graphics.Brush.linearGradient(
-                    listOf(Color(0xFF242016), Color(0xFF171717), Color(0xFF121212))
+                    listOf(Color(0xFF352817), Color(0xFF1C1812), Color(0xFF111111))
                 ), RoundedCornerShape(18.dp)
             )
-            .border(1.dp, Gold.copy(alpha = .27f), RoundedCornerShape(18.dp))
+            .border(
+                1.dp,
+                androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(Gold.copy(alpha = .48f), Color.White.copy(alpha = .10f), GoldSoft.copy(alpha = .30f))
+                ),
+                RoundedCornerShape(18.dp)
+            )
             .clickable(onClick = onClick).padding(12.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
