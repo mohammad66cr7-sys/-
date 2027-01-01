@@ -29,7 +29,7 @@ import android.speech.RecognizerIntent
 import android.os.Handler
 import android.os.Looper
 import java.io.File
-import android.icu.util.PersianCalendar
+import com.ibm.icu.util.PersianCalendar
 import android.content.BroadcastReceiver
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -143,7 +143,7 @@ private fun YadmanApp(startAtMemory: Boolean = false) {
                 onBackground = Color(0xFFF4F0E8),
                 onSurface = Color(0xFFF4F0E8)
             ),
-            typography = Typography(defaultFontFamily = YadmanFont)
+            typography = Typography()
         ) {
             if (!isUnlocked) {
                 PinUnlockScreen(
