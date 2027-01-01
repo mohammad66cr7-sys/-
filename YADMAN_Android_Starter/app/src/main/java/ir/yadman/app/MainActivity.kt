@@ -506,7 +506,15 @@ private fun HomeScreen(onAdd: () -> Unit, onOpen: (Page) -> Unit) {
                     tint = Gold.copy(alpha = .10f),
                     modifier = Modifier.align(Alignment.TopEnd).size(116.dp)
                 )
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .background(Color(0xFF0D0D0D).copy(alpha = .55f), RoundedCornerShape(50))
+                            .border(1.dp, Gold.copy(alpha = .32f), RoundedCornerShape(50))
+                            .padding(horizontal = 11.dp, vertical = 6.dp)
+                    ) {
+                        Text("فضای شخصی  •  آفلاین", color = GoldSoft, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+                    }
                     Text("حافظه دوم تو", color = Gold, fontSize = 13.sp)
                     Text(
                         "چیزهای مهم،\nهمیشه در دسترس‌اند.",
