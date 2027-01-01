@@ -208,6 +208,7 @@ private fun YadmanApp(startAtMemory: Boolean = false) {
                     )
                     when (page) {
                         Page.Home -> HomeScreen(
+                            database = database,
                             onAdd = { page = Page.Memory },
                             onOpen = { page = it }
                         )
@@ -485,7 +486,15 @@ private fun Header(page: Page, onSearch: () -> Unit) {
 }
 
 @Composable
-private fun HomeScreen(onAdd: () -> Unit, onOpen: (Page) -> Unit) {
+private fun HomeScreen(db: YadmanDatabase, onAdd: () -> Unit, onOpen: (Page) -> Unit) {
+    val todayStart = Calendar.getInstance().apply {
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+    val tomorrowStart = todayStart + 24L * 60L * 60L * 1000L
+    val todayEvents = db.allEvents().filter { it.at >= todayStart && it.at < tomorrowStart }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 24.dp),
@@ -541,7 +550,7 @@ private fun HomeScreen(onAdd: () -> Unit, onOpen: (Page) -> Unit) {
                     ) {
                         Icon(Icons.Rounded.Add, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
-                        Text("ثبت اولین یادداشت", fontWeight = FontWeight.Bold)
+                        Text("ثبت یادداشت", fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -563,7 +572,11 @@ private fun HomeScreen(onAdd: () -> Unit, onOpen: (Page) -> Unit) {
                     Spacer(Modifier.width(10.dp))
                     Column {
                         Text("امروز", color = Color.White, fontWeight = FontWeight.SemiBold)
-                        Text("هنوز رویدادی ثبت نکرده‌ای.", color = Muted, fontSize = 12.sp)
+                        Text(
+                            if (todayEvents.isEmpty()) "برای امروز رویدادی ثبت نشده است."
+                            else "${todayEvents.size} رویداد برای امروز ثبت شده است.",
+                            color = Muted, fontSize = 12.sp
+                        )
                     }
                     Spacer(Modifier.weight(1f))
                     Text("تقویم", color = Gold, fontSize = 12.sp,
