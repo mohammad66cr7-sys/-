@@ -43,8 +43,10 @@ class MainActivity : AppCompatActivity() {
     private var isVideo = false
     private var isFullscreen = false
     private var brightness = 100
-    private var dragX = 0f
-    private var dragY = 0f
+    private var touchDownX = 0f
+    private var touchDownY = 0f
+    private var startViewX = 0f
+    private var startViewY = 0f
 
     private val pickMedia = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) showMedia(uri)
@@ -191,16 +193,18 @@ class MainActivity : AppCompatActivity() {
         view.setOnTouchListener { v, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
-                    dragX = event.rawX - v.x
-                    dragY = event.rawY - v.y
+                    touchDownX = event.rawX
+                    touchDownY = event.rawY
+                    startViewX = v.x
+                    startViewY = v.y
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
                     val parent = v.parent as FrameLayout
                     val maxX = max(0f, (parent.width - v.width).toFloat())
                     val maxY = max(0f, (parent.height - v.height - dp(125)).toFloat())
-                    v.x = min(max(0f, event.rawX - dragX), maxX)
-                    v.y = min(max(0f, event.rawY - dragY), maxY)
+                    v.x = min(max(0f, startViewX + event.rawX - touchDownX), maxX)
+                    v.y = min(max(0f, startViewY + event.rawY - touchDownY), maxY)
                     true
                 }
                 else -> true
