@@ -1679,6 +1679,24 @@ private fun NoteEditor(initial: MemoryNote?, db: YadmanDatabase, onDismiss: () -
 
 
 @Composable
+private fun toAsciiDigits(value: String): String = value
+    .replace('۰', '0').replace('۱', '1').replace('۲', '2').replace('۳', '3').replace('۴', '4')
+    .replace('۵', '5').replace('۶', '6').replace('۷', '7').replace('۸', '8').replace('۹', '9')
+    .replace('٠', '0').replace('١', '1').replace('٢', '2').replace('٣', '3').replace('٤', '4')
+    .replace('٥', '5').replace('٦', '6').replace('٧', '7').replace('٨', '8').replace('٩', '9')
+
+private fun toPersianDigits(value: String): String = value.map { ch ->
+    if (ch in '0'..'9') ('۰'.code + (ch.code - '0'.code)).toChar() else ch
+}.joinToString("")
+
+private fun formatPersianDateTime(timestamp: Long): String {
+    val cal = IcuCalendar.getInstance(Locale.forLanguageTag("fa-IR-u-ca-persian")).apply { timeInMillis = timestamp }
+    return toPersianDigits(String.format(Locale.US, "%04d/%02d/%02d - %02d:%02d",
+        cal.get(IcuCalendar.YEAR), cal.get(IcuCalendar.MONTH) + 1, cal.get(IcuCalendar.DAY_OF_MONTH),
+        cal.get(IcuCalendar.HOUR_OF_DAY), cal.get(IcuCalendar.MINUTE)))
+}
+
+@Composable
 private fun RemindersScreen(db: YadmanDatabase) {
     val context = LocalContext.current
     var reminders by remember { mutableStateOf(db.allReminders()) }
@@ -1686,49 +1704,118 @@ private fun RemindersScreen(db: YadmanDatabase) {
     var note by remember { mutableStateOf("") }
     var daily by remember { mutableStateOf(false) }
     var selectedAt by remember { mutableLongStateOf(System.currentTimeMillis() + 60 * 60 * 1000L) }
-    fun refresh() { reminders = db.allReminders() }
-    val dateLabel = remember(selectedAt) {
-        SimpleDateFormat("yyyy/MM/dd - HH:mm", Locale("fa")).format(Date(selectedAt))
+    var showPersianDatePicker by remember { mutableStateOf(false) }
+    var saveError by remember { mutableStateOf("") }
+    var yearText by remember(selectedAt, showPersianDatePicker) {
+        val cal = IcuCalendar.getInstance(Locale.forLanguageTag("fa-IR-u-ca-persian")).apply { timeInMillis = selectedAt }
+        mutableStateOf(cal.get(IcuCalendar.YEAR).toString())
     }
+    var monthText by remember(selectedAt, showPersianDatePicker) {
+        val cal = IcuCalendar.getInstance(Locale.forLanguageTag("fa-IR-u-ca-persian")).apply { timeInMillis = selectedAt }
+        mutableStateOf((cal.get(IcuCalendar.MONTH) + 1).toString())
+    }
+    var dayText by remember(selectedAt, showPersianDatePicker) {
+        val cal = IcuCalendar.getInstance(Locale.forLanguageTag("fa-IR-u-ca-persian")).apply { timeInMillis = selectedAt }
+        mutableStateOf(cal.get(IcuCalendar.DAY_OF_MONTH).toString())
+    }
+    fun refresh() { reminders = db.allReminders() }
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         Text("یادآورهای من", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-        Text("یادآوری‌ها روی همین گوشی و بدون اینترنت زمان‌بندی می‌شوند.", color = Muted, fontSize = 11.sp)
+        Text("یادآوری‌ها روی همین گوشی و بدون اینترنت ذخیره و زمان‌بندی می‌شوند.", color = Muted, fontSize = 11.sp)
         Spacer(Modifier.height(14.dp))
         GlassCard {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("عنوان یادآوری") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = title, onValueChange = { title = it; saveError = "" }, label = { Text("عنوان یادآوری") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text("توضیحات (اختیاری)") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                OutlinedButton(onClick = { showPersianDatePicker = true }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Rounded.CalendarMonth, null, tint = Gold); Spacer(Modifier.width(8.dp))
+                    Text("تاریخ و ساعت شمسی: ${formatPersianDateTime(selectedAt)}", color = Gold)
+                }
+                if (showPersianDatePicker) {
+                    AlertDialog(
+                        onDismissRequest = { showPersianDatePicker = false },
+                        title = { Text("انتخاب تاریخ شمسی", color = Color.White) },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("سال، ماه و روز را به تقویم شمسی وارد کن.", color = Muted, fontSize = 12.sp)
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    OutlinedTextField(value = yearText, onValueChange = { yearText = it.filter(Char::isDigit).take(4) }, label = { Text("سال") }, singleLine = true, modifier = Modifier.weight(1.2f))
+                                    OutlinedTextField(value = monthText, onValueChange = { monthText = it.filter(Char::isDigit).take(2) }, label = { Text("ماه") }, singleLine = true, modifier = Modifier.weight(0.8f))
+                                    OutlinedTextField(value = dayText, onValueChange = { dayText = it.filter(Char::isDigit).take(2) }, label = { Text("روز") }, singleLine = true, modifier = Modifier.weight(0.8f))
+                                }
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                try {
+                                    val y = toAsciiDigits(yearText).toInt()
+                                    val m = toAsciiDigits(monthText).toInt()
+                                    val d = toAsciiDigits(dayText).toInt()
+                                    require(m in 1..12 && d in 1..31)
+                                    val chosen = IcuCalendar.getInstance(Locale.forLanguageTag("fa-IR-u-ca-persian")).apply {
+                                        isLenient = false
+                                        timeInMillis = selectedAt
+                                        set(IcuCalendar.YEAR, y)
+                                        set(IcuCalendar.MONTH, m - 1)
+                                        set(IcuCalendar.DAY_OF_MONTH, d)
+                                    }
+                                    val newAt = chosen.timeInMillis
+                                    require(newAt > System.currentTimeMillis()) { "تاریخ باید در آینده باشد." }
+                                    val old = Calendar.getInstance().apply { timeInMillis = selectedAt }
+                                    val next = Calendar.getInstance().apply { timeInMillis = newAt }
+                                    next.set(Calendar.HOUR_OF_DAY, old.get(Calendar.HOUR_OF_DAY))
+                                    next.set(Calendar.MINUTE, old.get(Calendar.MINUTE))
+                                    next.set(Calendar.SECOND, 0); next.set(Calendar.MILLISECOND, 0)
+                                    selectedAt = next.timeInMillis
+                                    showPersianDatePicker = false
+                                    saveError = ""
+                                } catch (_: Exception) {
+                                    saveError = "تاریخ شمسی معتبر نیست یا در گذشته است."
+                                }
+                            }) { Text("تأیید", color = Gold) }
+                        },
+                        dismissButton = { TextButton(onClick = { showPersianDatePicker = false }) { Text("انصراف") } },
+                        containerColor = Surface
+                    )
+                }
                 OutlinedButton(onClick = {
                     val cal = Calendar.getInstance().apply { timeInMillis = selectedAt }
-                    DatePickerDialog(context, { _, y, m, d ->
+                    TimePickerDialog(context, { _, h, min ->
                         val chosen = Calendar.getInstance().apply {
                             timeInMillis = selectedAt
-                            set(Calendar.YEAR, y); set(Calendar.MONTH, m); set(Calendar.DAY_OF_MONTH, d)
+                            set(Calendar.HOUR_OF_DAY, h); set(Calendar.MINUTE, min)
+                            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
                         }
-                        TimePickerDialog(context, { _, h, min ->
-                            chosen.set(Calendar.HOUR_OF_DAY, h); chosen.set(Calendar.MINUTE, min)
-                            chosen.set(Calendar.SECOND, 0); chosen.set(Calendar.MILLISECOND, 0)
-                            selectedAt = chosen.timeInMillis
-                        }, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), true).show()
-                    }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
+                        selectedAt = chosen.timeInMillis
+                    }, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), true).show()
                 }, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Rounded.Schedule, null, tint = Gold); Spacer(Modifier.width(8.dp)); Text("زمان: $dateLabel", color = Gold)
+                    Icon(Icons.Rounded.Schedule, null, tint = Gold); Spacer(Modifier.width(8.dp))
+                    Text("انتخاب ساعت", color = Gold)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = daily, onCheckedChange = { daily = it }, colors = CheckboxDefaults.colors(checkedColor = Gold))
                     Text("تکرار روزانه", color = Color.White, fontSize = 13.sp)
                 }
+                if (saveError.isNotBlank()) Text(saveError, color = Color(0xFFE18B80), fontSize = 12.sp)
                 Button(onClick = {
-                    if (title.isNotBlank() && selectedAt > System.currentTimeMillis()) {
+                    saveError = ""
+                    try {
+                        require(title.isNotBlank()) { "عنوان یادآور را وارد کن." }
+                        require(selectedAt > System.currentTimeMillis()) { "زمان یادآور باید در آینده باشد." }
                         createReminderChannel(context)
-                        val id = db.saveReminder(title, note, selectedAt, daily)
-                        scheduleReminder(context, StoredReminder(id, title, note, selectedAt, daily, true))
+                        val id = db.saveReminder(title.trim(), note.trim(), selectedAt, daily)
+                        check(id > 0L) { "ذخیره‌سازی در پایگاه داده انجام نشد." }
+                        scheduleReminder(context, StoredReminder(id, title.trim(), note.trim(), selectedAt, daily, true))
+                        refresh()
+                        title = ""; note = ""; daily = false
+                        saveError = "یادآور با موفقیت ذخیره شد."
                         if (Build.VERSION.SDK_INT >= 33 &&
                             ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
                             context is ComponentActivity) {
                             context.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 501)
                         }
-                        title = ""; note = ""; daily = false; refresh()
+                    } catch (e: Exception) {
+                        saveError = e.message ?: "ذخیره یادآور ناموفق بود."
                     }
                 }, enabled = title.isNotBlank() && selectedAt > System.currentTimeMillis(), modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
@@ -1750,7 +1837,7 @@ private fun RemindersScreen(db: YadmanDatabase) {
                             Column(Modifier.weight(1f)) {
                                 Text(item.title, color = Color.White, fontWeight = FontWeight.Bold)
                                 if (item.note.isNotBlank()) Text(item.note, color = Muted, fontSize = 12.sp)
-                                Text(SimpleDateFormat("yyyy/MM/dd - HH:mm", Locale("fa")).format(Date(item.triggerAt)) +
+                                Text(formatPersianDateTime(item.triggerAt) +
                                     if (item.repeatDaily) " • هر روز" else if (item.enabled) "" else " • انجام‌شده", color = Gold, fontSize = 11.sp)
                             }
                             IconButton(onClick = { cancelReminder(context, item.id); db.deleteReminder(item.id); refresh() }) {
