@@ -631,8 +631,21 @@ private fun HomeScreen(db: YadmanDatabase, onAdd: () -> Unit, onOpen: (Page) -> 
                             Text("هنوز رویداد آینده‌ای ثبت نشده است.", color = Muted, fontSize = 12.sp)
                         } else {
                             Text(nextEvent.title, color = Color.White, fontWeight = FontWeight.Medium)
+                            val nextEventCalendar = remember(nextEvent.at) {
+                                IcuCalendar.getInstance(Locale.forLanguageTag("fa-IR-u-ca-persian"))
+                                    .apply { timeInMillis = nextEvent.at }
+                            }
+                            val nextEventDate = String.format(
+                                Locale("fa"),
+                                "%04d/%02d/%02d",
+                                nextEventCalendar.get(IcuCalendar.YEAR),
+                                nextEventCalendar.get(IcuCalendar.MONTH) + 1,
+                                nextEventCalendar.get(IcuCalendar.DAY_OF_MONTH)
+                            )
+                            val nextEventTime = SimpleDateFormat("HH:mm", Locale("fa"))
+                                .format(Date(nextEvent.at))
                             Text(
-                                SimpleDateFormat("yyyy/MM/dd  •  HH:mm", Locale("fa")).format(Date(nextEvent.at)),
+                                "شمسی: $nextEventDate  •  ساعت $nextEventTime",
                                 color = Muted, fontSize = 11.sp
                             )
                         }
