@@ -73,6 +73,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.text.TextStyle
 import java.text.SimpleDateFormat
@@ -233,7 +234,7 @@ private fun PinUnlockScreen(onUnlock: (String) -> Unit) {
     Column(Modifier.fillMaxSize().background(Background).padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Icon(Icons.Rounded.Lock, contentDescription = null, tint = Gold, modifier = Modifier.size(54.dp))
         Spacer(Modifier.height(18.dp))
-        Text("یادمان قفل است", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Text("نکسورا قفل است", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
         Text("برای ورود، رمز چهار تا هشت رقمی را وارد کن.", color = Muted, fontSize = 13.sp)
         Spacer(Modifier.height(22.dp))
         OutlinedTextField(value = pin, onValueChange = { if (it.length <= 8 && it.all(Char::isDigit)) { pin = it; error = false } }, label = { Text("رمز عبور") }, singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword))
@@ -326,7 +327,7 @@ private fun BackupSettingsScreen(db: YadmanDatabase) {
             Spacer(Modifier.height(9.dp))
             OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text("رمز پشتیبان (حداقل ۸ نویسه)") }, singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(enabled = password.length >= 8, onClick = { createFile.launch("YADMAN_Backup.ydb") }, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("ساخت پشتیبان") }
+                Button(enabled = password.length >= 8, onClick = { createFile.launch("NEXORA_Backup.nxb") }, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("ساخت پشتیبان") }
                 OutlinedButton(enabled = password.length >= 8, onClick = { openFile.launch(arrayOf("*/*")) }) { Text("بازیابی فایل") }
             }
             if (status.isNotBlank()) Text(status, color = Gold, fontSize = 12.sp)
@@ -336,7 +337,7 @@ private fun BackupSettingsScreen(db: YadmanDatabase) {
     if (pendingRestore != null) AlertDialog(
         onDismissRequest = { pendingRestore = null },
         title = { Text("تأیید بازیابی") },
-        text = { Text("اطلاعات فعلی یادمان جایگزین می‌شوند. برای ادامه، رمز فایل پشتیبان را وارد کرده‌ای؟") },
+        text = { Text("اطلاعات فعلی نکسورا جایگزین می‌شوند. برای ادامه، رمز فایل پشتیبان را وارد کرده‌ای؟") },
         confirmButton = { TextButton(onClick = {
             try {
                 restoreEncryptedBackup(db, context, pendingRestore!!, password)
@@ -391,12 +392,12 @@ private fun SecuritySettingsScreen(prefs: android.content.SharedPreferences) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(Modifier.weight(1f)) {
                     Text("پنهان‌کردن پیش‌نمایش برنامه", color = Color.White, fontSize = 13.sp)
-                    Text("جلوگیری از نمایش محتوای یادمان در تصویر برنامه‌های اخیر و اسکرین‌شات.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                    Text("جلوگیری از نمایش محتوای نکسورا در تصویر برنامه‌های اخیر و اسکرین‌شات.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
                 }
                 Switch(checked = hidePreview, onCheckedChange = { hidePreview = it; prefs.edit().putBoolean("hide_preview", it).apply() }, colors = SwitchDefaults.colors(checkedThumbColor = Gold, checkedTrackColor = GoldSoft))
             }
         }
-        GlassCard { Text("نکته امنیتی", color = Gold, fontWeight = FontWeight.Bold); Spacer(Modifier.height(6.dp)); Text("یادمان از قفل PIN و قفل خودکار استفاده می‌کند. پیش‌نمایش برنامه نیز می‌تواند پنهان شود. برای محافظت بیشتر، قفل صفحه خود گوشی را فعال نگه دار.", color = Muted, fontSize = 12.sp, lineHeight = 20.sp) }
+        GlassCard { Text("نکته امنیتی", color = Gold, fontWeight = FontWeight.Bold); Spacer(Modifier.height(6.dp)); Text("نکسورا از قفل PIN و قفل خودکار استفاده می‌کند. پیش‌نمایش برنامه نیز می‌تواند پنهان شود. برای محافظت بیشتر، قفل صفحه خود گوشی را فعال نگه دار.", color = Muted, fontSize = 12.sp, lineHeight = 20.sp) }
     }
     if (showDialog) AlertDialog(onDismissRequest = { showDialog = false }, title = { Text("تنظیم رمز PIN") }, text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(value = first, onValueChange = { if (it.length <= 8 && it.all(Char::isDigit)) first = it }, label = { Text("رمز جدید (۴ تا ۸ رقم)") }, singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword))
@@ -465,8 +466,15 @@ private fun Header(page: Page, onSearch: () -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text("Y A D M A N", color = GoldSoft, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp)
-            Text("یادمان", color = Color(0xFFFFE8B8), fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                androidx.compose.foundation.Image(
+                    painter = painterResource(R.drawable.nexora_logo),
+                    contentDescription = "NEXORA",
+                    modifier = Modifier.size(34.dp)
+                )
+                Text("NEXORA", color = GoldSoft, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            }
+            Text("نکسورا", color = Color(0xFFFFE8B8), fontSize = 25.sp, fontWeight = FontWeight.Bold)
             Text(page.title, color = Muted, fontSize = 11.sp)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -1254,8 +1262,8 @@ private fun createReminderChannel(context: Context) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.createNotificationChannel(NotificationChannel(
-            "yadman_reminders", "یادآورهای یادمان", NotificationManager.IMPORTANCE_HIGH
-        ).apply { description = "اعلان یادآورهای ذخیره‌شده در یادمان" })
+            "yadman_reminders", "یادآورهای نکسورا", NotificationManager.IMPORTANCE_HIGH
+        ).apply { description = "اعلان یادآورهای ذخیره‌شده در نکسورا" })
     }
 }
 
@@ -1263,7 +1271,7 @@ class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         createReminderChannel(context)
         val id = intent.getLongExtra("id", 0L)
-        val title = intent.getStringExtra("title") ?: "یادآوری یادمان"
+        val title = intent.getStringExtra("title") ?: "یادآوری نکسورا"
         val note = intent.getStringExtra("note") ?: ""
         val permitted = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(
             context, android.Manifest.permission.POST_NOTIFICATIONS
