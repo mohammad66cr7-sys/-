@@ -616,14 +616,20 @@ private fun QuickTile(
 private fun GlassCard(content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth()
-            .shadow(12.dp, RoundedCornerShape(20.dp))
+            .shadow(14.dp, RoundedCornerShape(22.dp))
             .background(
                 androidx.compose.ui.graphics.Brush.linearGradient(
-                    listOf(Color(0xFF282219).copy(alpha = .94f), Color(0xFF171512).copy(alpha = .97f), Color(0xFF101010).copy(alpha = .99f))
-                ), RoundedCornerShape(20.dp)
+                    listOf(Color(0xFF302619).copy(alpha = .96f), Color(0xFF1B1813).copy(alpha = .98f), Color(0xFF101010))
+                ), RoundedCornerShape(22.dp)
             )
-            .border(1.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Gold.copy(alpha = .42f), Color.White.copy(alpha = .08f), GoldSoft.copy(alpha = .24f))), RoundedCornerShape(20.dp))
-            .padding(17.dp),
+            .border(
+                1.dp,
+                androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(Gold.copy(alpha = .52f), Color.White.copy(alpha = .10f), GoldSoft.copy(alpha = .30f))
+                ),
+                RoundedCornerShape(22.dp)
+            )
+            .padding(18.dp),
         content = content
     )
 }
