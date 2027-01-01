@@ -1,4 +1,4 @@
-name: YADMAN Android CI
+name: NEXORA Android Release Check
 
 on:
   push:
@@ -12,8 +12,8 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    name: Validate YADMAN project
+  validate:
+    name: Test and validate NEXORA
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -35,41 +35,25 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Run unit test task
+      - name: Run unit tests
         run: gradle --no-daemon testDebugUnitTest
-      - name: Compile debug sources
+      - name: Run Android lint
+        run: gradle --no-daemon lintDebug
+      - name: Build debug APK
         run: gradle --no-daemon assembleDebug
-
-  apk:
-    name: Package APK after successful tests
-    needs: test
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: YADMAN_Android_Starter
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - name: Install Android SDK packages
-        run: |
-          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
-          yes | "$SDKMANAGER" --licenses
-          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-      - name: Build APK
-        run: gradle --no-daemon assembleDebug
-      - name: Upload APK artifact
+      - name: Build release candidate APK
+        run: gradle --no-daemon assembleRelease
+      - name: Upload release candidate
         uses: actions/upload-artifact@v4
         with:
-          name: YADMAN-debug-APK
-          path: YADMAN_Android_Starter/app/build/outputs/apk/debug/app-debug.apk
+          name: NEXORA-release-candidate-unsigned
+          path: YADMAN_Android_Starter/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA-debug-APK
+          path: YADMAN_Android_Starter/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 30
