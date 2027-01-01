@@ -495,6 +495,9 @@ private fun HomeScreen(db: YadmanDatabase, onAdd: () -> Unit, onOpen: (Page) -> 
     }.timeInMillis
     val tomorrowStart = todayStart + 24L * 60L * 60L * 1000L
     val todayEvents = db.allEvents().filter { it.at >= todayStart && it.at < tomorrowStart }
+    val noteCount = db.all().size
+    val itemCount = db.allItems().size
+    val activeReminderCount = db.allReminders().count { it.enabled }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 24.dp),
@@ -563,6 +566,36 @@ private fun HomeScreen(db: YadmanDatabase, onAdd: () -> Unit, onOpen: (Page) -> 
                 QuickTile("حافظه من", Icons.Rounded.Bookmarks, Modifier.weight(1f)) { onOpen(Page.Memory) }
                 QuickTile("وسایل من", Icons.Rounded.Inventory2, Modifier.weight(1f)) { onOpen(Page.Items) }
                 QuickTile("یادآورها", Icons.Rounded.Notifications, Modifier.weight(1f)) { onOpen(Page.Reminders) }
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    Triple("یادداشت", noteCount, Icons.Rounded.Bookmarks),
+                    Triple("وسیله", itemCount, Icons.Rounded.Inventory2),
+                    Triple("یادآور فعال", activeReminderCount, Icons.Rounded.Notifications)
+                ).forEach { (label, count, icon) ->
+                    Column(
+                        modifier = Modifier.weight(1f)
+                            .shadow(8.dp, RoundedCornerShape(16.dp))
+                            .background(Color(0xFF1B1711), RoundedCornerShape(16.dp))
+                            .border(1.dp, Gold.copy(alpha = .24f), RoundedCornerShape(16.dp))
+                            .clickable {
+                                onOpen(when (label) {
+                                    "یادداشت" -> Page.Memory
+                                    "وسیله" -> Page.Items
+                                    else -> Page.Reminders
+                                })
+                            }
+                            .padding(horizontal = 10.dp, vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(icon, contentDescription = null, tint = Gold, modifier = Modifier.size(19.dp))
+                        Text(count.toString(), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text(label, color = Muted, fontSize = 10.sp)
+                    }
+                }
             }
         }
         item {
