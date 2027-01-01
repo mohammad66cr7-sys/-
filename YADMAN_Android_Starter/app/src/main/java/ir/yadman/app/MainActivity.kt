@@ -208,7 +208,7 @@ private fun YadmanApp(startAtMemory: Boolean = false) {
                     )
                     when (page) {
                         Page.Home -> HomeScreen(
-                            database = database,
+                            db = database,
                             onAdd = { page = Page.Memory },
                             onOpen = { page = it }
                         )
